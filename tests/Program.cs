@@ -145,5 +145,24 @@ empty.Attach(new(), new(), now);
 Check(empty.Summary().Contains("private"), "No default presence broadcast");
 var huge = sample with { Progress = Enumerable.Range(1, 24000).Select(id => Entry.KeyFor(Group.Achievements, (uint)id)).ToArray() };
 Check(key.Open(key.Seal(huge), new(), now)?.Progress.Length == 24000, "Bounded large exchange");
+Check(!empty.Command("share"), "Sharing opens through the host");
+empty.ReadPartnerKey(key.KeyText());
+var firstPrint = empty.CurrentFingerprint;
+Check(firstPrint == key.Fingerprint() && empty.CandidateFingerprint == null, "Receive a first key");
+empty.ReadPartnerKey(wrong.KeyText());
+Check(empty.CurrentFingerprint == firstPrint && empty.CandidateFingerprint == wrong.Fingerprint(),
+    "Keep the current key while reviewing a replacement");
+empty.ReadPartnerKey(packet);
+Check(empty.CurrentFingerprint == firstPrint && empty.CandidateFingerprint == null, "Misplaced snapshot cannot replace the key");
+empty.ReadPartnerKey(key.KeyText());
+Check(empty.CandidateFingerprint == null, "Pasting the same key is idempotent");
+empty.Profile.Share.Add(Scope.Job);
+empty.ReadPartnerKey(wrong.KeyText());
+empty.ConfirmPartnerKey();
+Check(empty.CurrentFingerprint == wrong.Fingerprint() && empty.CandidateFingerprint == null && empty.Profile.Share.Contains(Scope.Job),
+    "A confirmed replacement preserves sharing choices");
+empty.ReadPartnerKey(key.KeyText());
+empty.Dispose();
+Check(empty.CurrentFingerprint == null && empty.CandidateFingerprint == null, "Unload clears both keys");
 SentinelDuo.SurfaceTests.Run();
 Console.WriteLine($"Sentinel Duo passed {checks} checks.");

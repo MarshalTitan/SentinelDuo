@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.1.0.0</Version>
+    <Version>0.1.0.1</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Duo</Name>
     <Punchline>Privately compare two progression snapshots and plan activities together.</Punchline>

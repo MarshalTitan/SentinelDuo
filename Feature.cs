@@ -95,6 +95,7 @@ internal sealed partial class Feature : IDisposable
     private void ForgetKey()
     {
         incoming = outgoing = null;
+        DiscardCandidate();
         key?.Dispose();
         key = null;
     }

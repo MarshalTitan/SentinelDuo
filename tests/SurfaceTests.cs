@@ -21,6 +21,8 @@ internal static class SurfaceTests
             var options = new Settings();
             using var feature = Demo.Create(options);
             using var panel = new SentinelPanel(options, "Sentinel Duo", feature.Pages, () => { }, feature.Draw) { Open = true };
+            using var mine = Exchange.New();
+            using var theirs = Exchange.New();
             foreach (var (width, height, scale) in new[] { (1920, 1080, 1f), (2560, 1440, 1.25f), (3840, 2160, 2f) })
             foreach (var theme in new[] { 2, 1, 2 })
             foreach (var size in new[] { .85f, 1f, 1.35f })
@@ -32,6 +34,8 @@ internal static class SurfaceTests
                 options.Height = size == 1f ? 974 : 520;
                 options.Design.TextScale = size;
                 options.Theme = theme;
+                if (size >= 1f) feature.ReadPartnerKey(mine.KeyText());
+                if (size > 1f) feature.ReadPartnerKey(theirs.KeyText());
                 panel.Open = true;
                 for (int page = 0; page <= feature.Pages.Length + 1; page++)
                 {

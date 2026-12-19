@@ -10,12 +10,56 @@ internal sealed partial class Feature
     private static readonly string[] Names = ["Job and level", "World and zone", "Current activity",
         "Equipment condition", "Food timer", "Free slots", "Weekly tomestones", "Availability", "Wishlist", "Interests"];
 
+    private Exchange? candidate;
+    internal string? CurrentFingerprint => key?.Fingerprint();
+    internal string? CandidateFingerprint => candidate?.Fingerprint();
+
+    private void DiscardCandidate()
+    {
+        candidate?.Dispose();
+        candidate = null;
+    }
+
+    internal void ReadPartnerKey(string? text)
+    {
+        DiscardCandidate();
+        var parsed = Exchange.FromKey(text);
+        if (parsed == null)
+        {
+            note = text?.StartsWith("DUO1.", StringComparison.Ordinal) == true
+                ? "That is a snapshot. Use Preview import."
+                : "Copy your partner's complete DUOKEY1 message first.";
+            return;
+        }
+        if (key != null && key.SameAs(parsed))
+        {
+            parsed.Dispose();
+            note = "This matches your current key. You can exchange snapshots.";
+            return;
+        }
+        incoming = outgoing = null;
+        candidate = parsed;
+        if (key == null) ConfirmPartnerKey();
+        else note = "Confirm the new fingerprint above or keep your key.";
+    }
+
+    internal void ConfirmPartnerKey()
+    {
+        if (candidate == null) return;
+        var next = candidate;
+        candidate = null;
+        ForgetKey();
+        key = next;
+        note = "Compare fingerprints. Select what you want to share below.";
+    }
+
     private void Sharing(Canvas c)
     {
         Title(c, "Private sharing", 202);
         if (c.Button("disconnect", "Disconnect", c.Width - 193, 14, 193, 48, Icon.Close, Gold))
         {
             disconnecting = !disconnecting;
+            DiscardCandidate();
             incoming = outgoing = null;
         }
         float y = 82;
@@ -42,67 +86,86 @@ internal sealed partial class Feature
         }
 
         var wide = c.Width >= 745;
-        var card = c.At(0, y, c.Width, 284);
-        card.Card("Encrypted exchange", Icon.Shield);
-        card.Text("Agree first. One person creates a key. Send it privately, separate from snapshots.",
-            22, 88, 18, c.Width - 44, Silver);
-        card.Text(key == null ? "No session key. Key text is sensitive and may remain in clipboard history." :
-            $"Verify key fingerprint together  ·  {key.Fingerprint()}  ·  Key forgotten on logout.",
-            22, 117, 18, c.Width - 44, key != null ? Mint : Gold);
-        var w = (c.Width - 68) / 3;
-        if (key == null)
+        var card = c.At(0, y, c.Width, 264);
+        card.Card("1. Share one key", Icon.Shield);
+        var half = (c.Width - 56) / 2;
+        if (candidate != null)
         {
-            if (card.Button("make", "New key", 22, 142, w, 43, color: Mint))
+            card.Text($"Replace this key with {candidate.Fingerprint()}?", 22, 90, 20, c.Width - 44, Gold);
+            card.Text("Compare this fingerprint with your partner first.",22,121,18,c.Width - 44,Silver);
+            if (card.Button("use-key", "Use partner key", 22, 148, half, 43, color: Mint))
+                ConfirmPartnerKey();
+            if (card.Button("keep-key", "Keep my key", half + 34, 148, half, 43))
+            {
+                DiscardCandidate();
+                note = "Your current key is unchanged.";
+            }
+            card.Text("Your saved partner, history and permissions stay intact.",22,226,18,c.Width - 44,Silver);
+        }
+        else if (key == null)
+        {
+            card.Text("One player creates the key and sends it privately.",22,89,19,c.Width-44);
+            card.Text("The other copies the message and chooses Paste key.",22,120,18,c.Width-44,Silver);
+            if (card.Button("make", "Create & copy key", 22, 148, half, 43, color: Mint))
             {
                 key = Exchange.New();
-                note = "Copy your key and send it privately to your partner.";
+                Copy(key.KeyText(), "Key copied. Send it privately, separate from snapshots.");
             }
-            if (card.Button("paste-key", "Paste key", w + 34, 142, w, 43))
-            {
-                key = Exchange.FromKey(Clipboard());
-                note = key == null ? "Expected a DUOKEY1 key from your partner." : "Check that your fingerprints match.";
-            }
+            if (card.Button("paste-key", "Paste key", half + 34, 148, half, 43, color: Mint))
+                ReadPartnerKey(Clipboard());
+            card.Text("Never post a key publicly. Clear clipboard history after use.",22,226,17,c.Width-44,Gold);
         }
         else
         {
-            if (card.Button("copy-key", "Copy key", 22, 142, w, 43, color: Gold))
-                Copy(key.KeyText(), "Key copied. Share privately, then clear the clipboard and its history.");
-            if (card.Button("forget-key", "Forget key", w + 34, 142, w, 43))
+            card.Text($"Compare fingerprints   ·   {key.Fingerprint()}",22,86,20,c.Width-44,Mint);
+            card.Text("Different keys? One player uses Paste key to match.",22,117,18,c.Width-44,Silver);
+            if (card.Button("copy-key", "Copy key",22,140,half,42,color:Gold))
+                Copy(key.KeyText(), "Send this key privately. Clear clipboard history after use.");
+            if (card.Button("paste-key", "Paste key",half + 34,140,half,42,color:Mint))
+                ReadPartnerKey(Clipboard());
+            if (card.Button("forget-key", "Forget key",22,195,half,42))
             {
                 ForgetKey();
-                note = "Key cleared from Duo.";
+                note = "Key cleared. Saved partner data stays on this device.";
             }
+            if (card.Button("clear", "Clear clipboard",half + 34,195,half,42,
+                hint: "Clear your current clipboard. Clipboard history is separate."))
+                Copy("", "Clipboard cleared. Clear any saved history separately.");
         }
-        if (card.Button("clear", "Clear clipboard", 2 * w + 46, 142, w, 43,
-            hint: "Replace your current clipboard contents with empty text. History is separate."))
-            Copy("", "Current clipboard replaced. Clipboard history may still retain copies.");
-
-        var half = (c.Width - 56) / 2;
-        if (card.Button("outgoing", "Preview export", 22, 199, half, 43, wide ? Icon.List : Icon.None, Mint))
+        y += card.Height + 14;
+        var blocked = key == null || candidate != null;
+        card = c.At(0, y, c.Width, 249);
+        card.Card("2. Exchange snapshots", Icon.List);
+        card.Text("Choose what to share below. Try Job and level first.",22,87,18,c.Width-44);
+        card.Text("Send a snapshot, then switch roles. Updates are manual.",22,116,18,c.Width-44,Silver);
+        if (card.Button("outgoing", "Preview export", 22, 138, half, 43, wide ? Icon.List : Icon.None, blocked ? Muted : Mint))
         {
             incoming = outgoing = null;
-            if (key == null) note = "Create or paste a key first.";
+            if (blocked) note = "Choose one shared key first.";
             else if (Profile.Collections.Count > 0 && (scan != null || Collected == 0 || Now - Collected > 180))
                 note = "Wait for an up-to-date collection scan before exporting.";
             else
             {
                 var draft = Snapshot.Create(Profile, Sampled, State, Rows.Values, Collected, statusAt);
                 if (!draft.Valid(Now)) note = "Select at least one available reading below.";
-                else { outgoing = draft; note = "Review your snapshot before copying it."; }
+                else { outgoing = draft; note = "Review the fields below, then click Copy snapshot."; }
             }
         }
-        if (card.Button("incoming", "Preview import", half + 34, 199, half, 43, wide ? Icon.Plug : Icon.None))
+        if (card.Button("incoming", "Preview import", half + 34, 138, half, 43, wide ? Icon.Plug : Icon.None, blocked ? Muted : Ink))
         {
             incoming = outgoing = null;
-            if (key == null) note = "Create or paste a key first.";
+            if (blocked) note = "Choose one shared key first.";
             else
             {
-                incoming = key.Open(Clipboard(), Profile, Now);
-                note = incoming == null ? "Check the key, sender and timestamp. Use a new snapshot from one partner." :
-                    "Accept only if you trust this sender. Accepting replaces their saved data.";
+                var message = Clipboard();
+                incoming = key!.Open(message, Profile, Now);
+                note = message?.StartsWith("DUOKEY1.", StringComparison.Ordinal) == true
+                    ? "That is a key. Use Paste key above."
+                    : incoming == null ? "Check fingerprints and copy a new partner snapshot." :
+                        "Review before saving. This replaces their last snapshot.";
             }
         }
-        card.Text(note.Length > 0 ? note : "Nothing leaves this device automatically.", 22, 262, 17, c.Width - 44, Silver);
+        card.Text(note.Length > 0 ? note : "Only the fields you select can leave Duo.",22,214,18,c.Width-44,Silver);
         y += card.Height + 16;
         if ((incoming ?? outgoing) is { } preview)
         {

@@ -24,6 +24,7 @@ internal sealed class Exchange : IDisposable
 
     private Exchange(byte[] key) => this.key = key;
     public static Exchange New() => new(RandomNumberGenerator.GetBytes(32));
+    public bool SameAs(Exchange other) => CryptographicOperations.FixedTimeEquals(key, other.key);
     public string KeyText() => KeyHeader + Convert.ToBase64String(key);
     public string Fingerprint() => Convert.ToHexString(SHA256.HashData(key))[..12];
 
