@@ -3,7 +3,7 @@
     "Author": "MTitan",
     "Name": "Sentinel Duo",
     "InternalName": "SentinelDuo",
-    "AssemblyVersion": "0.2.0.0",
+    "AssemblyVersion": "0.2.0.1",
     "Description": "Compare selected progress with friends and plan activities. Live updates use a secure relay. Manual snapshots work offline. Open /sduo to get started.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/MarshalTitan/SentinelDuo",
@@ -20,12 +20,12 @@
     "IconUrl": "https://raw.githubusercontent.com/MarshalTitan/SentinelDuo/main/assets/icon.png",
     "Punchline": "Compare progress with friends through live sharing or snapshots.",
     "AcceptsFeedback": true,
-    "TestingAssemblyVersion": "0.2.0.0",
+    "TestingAssemblyVersion": "0.2.0.1",
     "TestingDalamudApiLevel": 15,
     "SupportsProfiles": true,
-    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelDuo/releases/download/v0.2.0.0/SentinelDuo.zip",
-    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelDuo/releases/download/v0.2.0.0/SentinelDuo.zip",
-    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelDuo/releases/download/v0.2.0.0/SentinelDuo.zip",
-    "LastUpdate": 1797699266
+    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelDuo/releases/download/v0.2.0.1/SentinelDuo.zip",
+    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelDuo/releases/download/v0.2.0.1/SentinelDuo.zip",
+    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelDuo/releases/download/v0.2.0.1/SentinelDuo.zip",
+    "LastUpdate": 1797703773
   }
 ]
