@@ -369,7 +369,7 @@ internal sealed partial class Feature
             Profile.Friends.Add(f);
             rosterStart = ((Profile.Friends.Count - 1) / RosterSize) * RosterSize;
             adding = accepting = false;
-            friendNotice = "Connected. Choose what to share with this friend.";
+            friendNotice = "Friend added. Choose what to share with this friend.";
             newName = inviteCode = "";
             nextSample = 0;
             SelectFriend(f);

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+
 namespace SentinelDuo;
 
 // Only the explicit --relay command invokes this smoke test. Both synthetic
@@ -20,8 +22,17 @@ internal static class PublicTest
         using var peer = LiveLink.Join(endpoint, "test-b", host.InviteCode!)!;
         await Wait(() => host.Online && peer.Online);
         Console.WriteLine("PASS real WSS pairing with anonymous test clients");
-        host.Publish([5, 8]);
-        await Wait(() => peer.Take()?.SequenceEqual(new byte[] { 5, 8 }) == true);
+        var first = RandomNumberGenerator.GetBytes(LiveFrame.Max);
+        var second = RandomNumberGenerator.GetBytes(LiveFrame.Max);
+        host.Publish(first);
+        peer.Publish(second);
+        await Wait(() => peer.Take()?.SequenceEqual(first) == true);
+        await Wait(() => host.Take()?.SequenceEqual(second) == true);
+        var changed = first.ToArray();
+        changed[16_384] ^= 1;
+        host.Publish(changed);
+        await Wait(() => peer.Take()?.SequenceEqual(changed) == true);
+        Console.WriteLine("PASS simultaneous maximum-size documents and incremental update");
         host.Publish([5]);
         await Wait(() => peer.Take()?.SequenceEqual(new byte[] { 5 }) == true);
         Console.WriteLine("PASS remote transport and permission replacement");
@@ -29,7 +40,11 @@ internal static class PublicTest
         host.Dispose();
         await Wait(() => !peer.Online);
         using var again = LiveLink.Resume(endpoint, "test-a", saved)!;
+        again.Publish(first);
         await Wait(() => peer.Online && again.Online);
+        await Wait(() => again.Take()?.SequenceEqual(second) == true);
+        await Wait(() => peer.Take()?.SequenceEqual(first) == true);
+        Console.WriteLine("PASS full two-way resync with saved friendship");
         peer.Revoke();
         await Wait(() => again.Revoked);
         Console.WriteLine("PASS remote reconnect and revocation");

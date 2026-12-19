@@ -7,6 +7,9 @@ namespace SentinelDuo;
 // This adapter never interprets or accepts plaintext application messages.
 internal sealed class Tunnel(WebSocket socket) : Stream
 {
+    // Keep individual messages small enough for peers behind fragmenting proxies.
+    private const int ChunkSize = 2048;
+
     public override bool CanRead => true;
     public override bool CanWrite => true;
     public override bool CanSeek => false;
@@ -25,16 +28,24 @@ internal sealed class Tunnel(WebSocket socket) : Stream
     public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken token = default)
     {
         if (buffer.IsEmpty) return 0;
-        var part = await socket.ReceiveAsync(buffer, token);
-        if (part.MessageType != WebSocketMessageType.Binary || part.Count <= 0) throw new EndOfStreamException();
-        return part.Count;
+        // A proxy can finish a fragmented message with an empty continuation.
+        // Stay inside the original read deadline and bound runs of empty frames.
+        int empty = 0;
+        while (true)
+        {
+            token.ThrowIfCancellationRequested();
+            var part = await socket.ReceiveAsync(buffer, token);
+            if (part.MessageType != WebSocketMessageType.Binary) throw new EndOfStreamException();
+            if (part.Count != 0) return part.Count;
+            if (++empty >= 32) throw new InvalidDataException();
+        }
     }
 
     public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken token = default)
     {
         while (buffer.Length > 0)
         {
-            var size = Math.Min(buffer.Length, 16384);
+            var size = Math.Min(buffer.Length, ChunkSize);
             await socket.SendAsync(buffer[..size], WebSocketMessageType.Binary, true, token);
             buffer = buffer[size..];
         }

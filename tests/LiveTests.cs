@@ -1,3 +1,4 @@
+using System.Net.WebSockets;
 using System.Security.Cryptography;
 
 namespace SentinelDuo;
@@ -6,6 +7,7 @@ internal static class LiveTests
 {
     internal static void Run()
     {
+        FragmentedTunnel().GetAwaiter().GetResult();
         static void Check(bool ok) { if (!ok) throw new Exception("Duo transport regression"); }
         Check(!LiveLink.ValidRelay("ws://relay.invalid/v1") && !LiveLink.ValidRelay("wss://secret@relay.invalid/v1") &&
               !LiveLink.ValidRelay("wss://relay.invalid/v1?code=x") && !LiveLink.ValidRelay("wss://relay.invalid/v1#x") &&
@@ -47,6 +49,29 @@ internal static class LiveTests
         }
         if (LiveVault.Protect("test", [1]) != null) LostAcknowledgement();
         Console.WriteLine("PASS Duo invite expiry, distinct pins, secure URL checks, bounded replacement deltas and vault checks");
+    }
+
+    private static async Task FragmentedTunnel()
+    {
+        // Real unmasked server frames. A non-final binary fragment containing a
+        // byte, an empty final continuation and another binary message.
+        static WebSocket Frames(byte[] bytes) =>
+            WebSocket.CreateFromStream(new MemoryStream(bytes), false, null, Timeout.InfiniteTimeSpan);
+        using var socket = Frames([0x02, 1, 17, 0x80, 0, 0x82, 2, 23, 42]);
+        using var stream = new Tunnel(socket);
+        var actual = new byte[3];
+        await stream.ReadExactlyAsync(actual);
+        if (actual is not [17, 23, 42]) throw new Exception("Lost data at a fragment boundary");
+
+        using var text = Frames([0x81, 1, 65]);
+        using var wrong = new Tunnel(text);
+        try { await wrong.ReadExactlyAsync(actual.AsMemory(0, 1)); throw new Exception("Text accepted in binary tunnel"); }
+        catch (EndOfStreamException) { }
+        using var empty = Frames(Enumerable.Repeat(new byte[] { 0x82, 0 }, 32).SelectMany(x => x).ToArray());
+        using var flood = new Tunnel(empty);
+        try { await flood.ReadExactlyAsync(actual.AsMemory(0, 1)); throw new Exception("Empty frame limit ignored"); }
+        catch (InvalidDataException) { }
+        Console.WriteLine("PASS empty binary continuation, text rejection and consecutive empty frame limit");
     }
 
     // Simulate EOF immediately after delivering the new secret. Neither side

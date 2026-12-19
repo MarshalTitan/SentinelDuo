@@ -1,4 +1,5 @@
 using SentinelDuo;
+using System.Net.WebSockets;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Builder;
 
@@ -26,6 +27,7 @@ await using var initial = DuoRelay.Build(0, certificate);
 await initial.StartAsync();
 var url = initial.Urls.Single().Replace("https:", "wss:") + "/v1";
 var loopbackPort = new Uri(url).Port;
+await TestFragments(new Uri(url), LiveLink.TestHostPin);
 
 using var a = LiveLink.Create(url, "character-a")!;
 using var c = LiveLink.Create(url, "character-a")!;
@@ -84,3 +86,44 @@ await Wait(() => peer.Revoked && after.Credential == null && peer.Credential == 
 await Wait(() => d.Online && c.Online, "other friendship survives revocation");
 if (replay.Credential != null) throw new Exception("Invite replay accepted");
 await next.StopAsync();
+
+// Mimic the wire seen by the relay when a proxy splits a legacy sender's
+// 16 KiB message and closes it with an empty continuation. No game data.
+static async Task TestFragments(Uri uri, byte[] pin)
+{
+    if (!uri.IsLoopback) throw new InvalidOperationException();
+    using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+    var token = limit.Token;
+    using var left = new ClientWebSocket();
+    using var right = new ClientWebSocket();
+    var hello = RandomNumberGenerator.GetBytes(33);
+    byte role = 0;
+    foreach (var socket in new[] { left, right })
+    {
+        socket.Options.AddSubProtocol("duo.v2");
+        socket.Options.RemoteCertificateValidationCallback = (_, cert, _, _) =>
+            cert != null && cert.GetCertHash(HashAlgorithmName.SHA256).SequenceEqual(pin);
+        await socket.ConnectAsync(uri, token);
+        hello[0] = ++role;
+        await socket.SendAsync(hello.AsMemory(), WebSocketMessageType.Binary, true, token);
+    }
+    var bytes = new byte[16_385];
+    foreach (var socket in new[] { left, right })
+    {
+        var ready = await socket.ReceiveAsync(bytes.AsMemory(), token);
+        if (ready.Count != 1 || bytes[0] != 1) throw new Exception("Relay did not pair");
+    }
+    var expected = RandomNumberGenerator.GetBytes(bytes.Length);
+    await left.SendAsync(expected.AsMemory(0, 16_384), WebSocketMessageType.Binary, false, token);
+    await left.SendAsync(ReadOnlyMemory<byte>.Empty, WebSocketMessageType.Binary, true, token);
+    await left.SendAsync(expected.AsMemory(16_384), WebSocketMessageType.Binary, true, token);
+    for (int offset = 0; offset < bytes.Length;)
+    {
+        var part = await right.ReceiveAsync(bytes.AsMemory(offset), token);
+        if (part.MessageType != WebSocketMessageType.Binary || part.Count is <= 0 or > 2048 || !part.EndOfMessage)
+            throw new Exception("Relay forwarded an invalid fragment");
+        offset += part.Count;
+    }
+    if (!bytes.SequenceEqual(expected)) throw new Exception("Relay altered the byte stream");
+    Console.WriteLine("PASS legacy sender, empty continuation and bounded relay output");
+}

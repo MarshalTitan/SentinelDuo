@@ -121,9 +121,9 @@ internal sealed partial class Feature
         }
         panel.Text(f.Mode switch
         {
-            Availability.Available => "Online. Only selected readings are shared.",
-            Availability.Busy => "Online. Continue sharing while marked busy.",
-            Availability.Unavailable => "Online. Show Unavailable and withdraw your readings.",
+            Availability.Available => "Share selected readings when connected.",
+            Availability.Busy => "Share selected readings as Busy when connected.",
+            Availability.Unavailable => "Pause sharing and show Unavailable when connected.",
             _ => "Disconnected for now. Resume by selecting Available."
         }, 22, 186 + step, 19, c.Width - 44, f.Sending ? Mint : Gold);
         panel.Text("Relay  ·  " + f.Relay, 22, 217 + step, 16, c.Width - 44, Muted);

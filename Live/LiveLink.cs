@@ -151,7 +151,7 @@ internal sealed partial class LiveLink : IDisposable
                         await socket.SendAsync(hello.AsMemory(), WebSocketMessageType.Binary, true, dial.Token);
                     }
 
-                    status = credential != null ? "Offline" : identity.AwaitingConfirmation ? "Confirming friendship" :
+                    status = credential != null ? "Waiting for friend" : identity.AwaitingConfirmation ? "Confirming friendship" :
                         identity.Host ? "Waiting for friend" : "Waiting for inviter";
                     var response = new byte[1];
                     var message = await socket.ReceiveAsync(response.AsMemory(), session.Token);

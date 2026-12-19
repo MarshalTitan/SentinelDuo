@@ -56,6 +56,13 @@ internal static class FriendTests
             !json.Contains("Private entry") && !json.Contains("Sender"), "No identifiers, raw labels or vault material on wire");
         var roundtrip = SharedData.Parse(observed.For(all).Encode(), all.Id, now);
         Assert(roundtrip?.View.Progress.Length == 10 && roundtrip?.Data.Resets == observed.Resets, "Live packet round trip");
+        var full = SharedData.Collections(observed, Enum.GetValues<Group>().SelectMany(g =>
+            Enumerable.Range(1, 1000).Select(i => new Entry(g, (uint)i, "", i % 2 == 0)))).For(all);
+        var large = full.Encode();
+        var decoded = SharedData.Parse(large, all.Id, now);
+        Assert(large.Length > 80_000 && decoded?.View.Progress.Length == 9000 &&
+            decoded.Value.View.State == gear && decoded.Value.Data.Encode().SequenceEqual(large),
+            "All fields and all nine collection groups survive a large live update");
         foreach (var g in Enum.GetValues<Group>())
         {
             var onlyThis = observed.For(new() { Groups = [g] }).View(a.Id, now);

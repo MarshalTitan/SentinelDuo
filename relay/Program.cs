@@ -101,7 +101,9 @@ public static class DuoRelay
 
             try
             {
-                var buffer = new byte[16384];
+                // Forward small binary messages even when an older sender writes
+                // a whole TLS record at once. The tunnel is a byte stream.
+                var buffer = new byte[2048];
                 // Keep a read pending even during the wait so disconnected sockets
                 // disappear immediately and keepalive control frames are processed.
                 var read = socket.ReceiveAsync(buffer.AsMemory(), ct).AsTask();
@@ -111,20 +113,34 @@ public static class DuoRelay
                 self.Ready.SetResult();
                 await peer.Ready.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
                 long started = Environment.TickCount64;
-                int bytes = 0, parts = 0;
+                long deadline = started + 65_000;
+                int bytes = 0, parts = 0, empty = 0;
                 while (true)
                 {
-                    var part = await read.WaitAsync(TimeSpan.FromSeconds(65), ct);
-                    if (part.MessageType != WebSocketMessageType.Binary || part.Count == 0) return;
+                    long remaining = deadline - Environment.TickCount64;
+                    if (remaining <= 0) return;
+                    var part = await read.WaitAsync(TimeSpan.FromMilliseconds(remaining), ct);
+                    if (part.MessageType != WebSocketMessageType.Binary) return;
                     if (Environment.TickCount64 - started > 10000)
                     {
                         started = Environment.TickCount64;
                         bytes = parts = 0;
                     }
                     if ((bytes += part.Count) > 2_000_000 || ++parts > 2000) return;
-                    using var send = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    send.CancelAfter(TimeSpan.FromSeconds(15));
-                    await peer.Socket.SendAsync(buffer.AsMemory(0, part.Count), WebSocketMessageType.Binary, true, send.Token);
+                    // Empty binary continuations carry no TLS bytes. Count them
+                    // against the quota without renewing the idle deadline.
+                    if (part.Count == 0)
+                    {
+                        if (++empty >= 32) return;
+                    }
+                    else
+                    {
+                        empty = 0;
+                        using var send = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        send.CancelAfter(TimeSpan.FromSeconds(15));
+                        await peer.Socket.SendAsync(buffer.AsMemory(0, part.Count), WebSocketMessageType.Binary, true, send.Token);
+                        deadline = Environment.TickCount64 + 65_000;
+                    }
                     read = socket.ReceiveAsync(buffer.AsMemory(), ct).AsTask();
                 }
             }

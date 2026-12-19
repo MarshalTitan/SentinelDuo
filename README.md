@@ -28,6 +28,8 @@ In Dalamud Settings → Experimental → Custom Plugin Repositories, add [the Se
 
 Up to 16 friendships are saved per character. A successful connection resumes after relogging, plugin reloads and network interruptions. Both players must be online together to receive live changes. Old readings are marked as last known when the peer goes offline. Sharing pauses in PvP and transitions. The **Synced** time is the last accepted update, which can predate the most recent network heartbeat.
 
+If a saved friend keeps switching between **Offline** and **Reconnecting** when you share collections, update Duo on both computers to **0.2.0.1** or newer. Keep the friend and existing permissions. Choose **Available** on both sides, open `/sduo together` and check that **Last known** changes to **Synced**. With job sharing enabled, change jobs to check the other view. **Disconnect** removes your saved friendship.
+
 ### Per-friend controls
 
 | Setting | Effect |

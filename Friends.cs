@@ -32,7 +32,8 @@ public sealed class Friend
     internal bool Sending => Mode is Availability.Available or Availability.Busy;
     internal string Connection => Mode == Availability.Offline ? "You are offline" : Failed ? "Pair again" :
         Channel?.Status ?? (Online ? "Online" : "Offline");
-    internal string Display => Online ? Received?.Mode.ToString() ?? "Connecting" : "Offline";
+    internal string Display => Online ? Received?.Mode.ToString() ?? "Connecting" :
+        Channel?.Online == true ? "Syncing" : Channel?.Status is "Reconnecting" or "Connecting" ? "Connecting" : "Offline";
 
     internal void Close(bool revoke)
     {
