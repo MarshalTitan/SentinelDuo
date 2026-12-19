@@ -18,7 +18,8 @@ internal sealed class PeerChannel
     public bool Online => link.Online;
     public bool Failed => link.Failed;
     public bool Revoked => link.Revoked;
-    internal sealed record Receipt(SharedData Data, Snapshot View, string Sealed);
+    internal sealed record Receipt(SharedData Data, Snapshot View, string Sealed, long Revision = 0);
+    internal bool IsCurrent(long stamp) => link.IsCurrent(stamp);
 
     internal PeerChannel(LiveLink link, string character, Guid id)
     {
@@ -38,11 +39,11 @@ internal sealed class PeerChannel
         if (reading is { IsCompleted: false }) return null;
         var result = reading is { IsCompletedSuccessfully: true } ? reading.Result : null;
         reading = null;
-        if (link.Take() is { } payload)
+        if (link.Take(out var stamp) is { } payload)
             reading = Task.Run(() =>
             {
                 if (SharedData.Parse(payload, id, now) is not { } parsed) return null;
-                return new Receipt(parsed.Data, parsed.View, LiveVault.Protect(purpose, payload) ?? "");
+                return new Receipt(parsed.Data, parsed.View, LiveVault.Protect(purpose, payload) ?? "", stamp);
             });
         return result;
     }
@@ -54,7 +55,8 @@ internal sealed class PeerChannel
         lock (gate)
         {
             if (stopped || Equals(sent, allowed)) return;
-            bool lostProvider = (sent?.Goals != null && allowed.Goals == null) ||
+            bool lostProvider = (sent?.AtlasAt != null && allowed.AtlasAt == null) ||
+                (sent?.Goals != null && allowed.Goals == null) ||
                 (sent?.Resets != null && allowed.Resets == null);
             revision++;
             sent = allowed;

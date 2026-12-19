@@ -88,6 +88,7 @@ internal sealed partial class Feature
         channel?.Close(false);
         f.Channel = null;
         f.Online = false;
+        f.LiveRevision = 0;
         if (channel?.Revoked != true) return true;
         Forget(f);
         if (!unsaved) friendNotice = "Your friend disconnected. A new invite is required.";
@@ -153,7 +154,7 @@ internal sealed partial class Feature
                 shared = SharedData.Collections(shared, []);
             ReadExtras();
             foreach (var f in Profile.Friends)
-                f.Channel?.Send(shared.For(f));
+                f.Channel?.Send(shared.For(f, Collected));
         }
         for (int i = Profile.Friends.Count - 1; i >= 0; --i)
         {
@@ -229,6 +230,7 @@ internal sealed partial class Feature
         f.Received = packet.Data;
         f.Comparison = packet.View;
         f.Online = online;
+        f.LiveRevision = online ? packet.Revision : 0;
         if (!restored)
         {
             f.LastSync = packet.View.At;

@@ -19,6 +19,9 @@ internal sealed partial class LiveLink : IDisposable
     private readonly object gate = new();
     private byte[]? outgoing;
     private byte[]? incoming;
+    private long revision;
+    internal bool IsCurrent(long value) => value > 0 && online && !revoked && !failed &&
+        Interlocked.Read(ref revision) == value;
     private int closed;
     private volatile string? code, credential;
     private volatile string status = "Connecting";
@@ -83,7 +86,18 @@ internal sealed partial class LiveLink : IDisposable
         }
     }
 
-    internal byte[]? Take() => Interlocked.Exchange(ref incoming, null);
+    internal byte[]? Take() => Take(out _);
+
+    internal byte[]? Take(out long stamp)
+    {
+        lock (gate)
+        {
+            stamp = revision;
+            var bytes = incoming;
+            incoming = null;
+            return bytes;
+        }
+    }
 
     internal void Revoke() => End(true);
 
@@ -196,6 +210,9 @@ internal sealed partial class LiveLink : IDisposable
                     lock (gate)
                     {
                         if (closed != 0) return;
+                        // Never match data queued before a reconnect to this live session.
+                        incoming = null;
+                        Interlocked.Increment(ref revision);
                         connected = online = true;
                         status = "Online";
                     }
@@ -294,7 +311,8 @@ internal sealed partial class LiveLink : IDisposable
                     lock (gate)
                     {
                         if (closed != 0) return;
-                        Interlocked.Exchange(ref incoming, prior);
+                        Interlocked.Increment(ref revision);
+                        incoming = prior;
                     }
                     break;
                 case LiveFrame.Goodbye:

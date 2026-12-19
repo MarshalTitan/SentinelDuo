@@ -168,5 +168,6 @@ empty.Dispose();
 Check(empty.CurrentFingerprint == null && empty.CandidateFingerprint == null, "Unload clears both keys");
 LiveTests.Run();
 FriendTests.Run();
+AtlasTests.Run();
 SentinelDuo.SurfaceTests.Run();
 Console.WriteLine($"Sentinel Duo passed {checks} checks.");

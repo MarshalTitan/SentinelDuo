@@ -149,7 +149,7 @@ internal sealed partial class Feature
         if (Switch(first, "mgp", "MGP balance", 573, f.Mgp)) { f.Mgp = !f.Mgp; changed = true; }
         if (Switch(first, "goals", "Goals totals", 617, f.Goals)) { f.Goals = !f.Goals; changed = true; }
         if (Switch(first, "resets", "Daily and weekly totals", 661, f.Resets)) { f.Resets = !f.Resets; changed = true; }
-        var second = c.At(wide ? width + 16 : 0, wide ? y : y + 726, width, 710);
+        var second = c.At(wide ? width + 16 : 0, wide ? y : y + 726, width, 845);
         second.Card("Collection progress", Icon.Book);
         foreach (var g in Enum.GetValues<Group>())
         {
@@ -164,8 +164,12 @@ internal sealed partial class Feature
         second.Text("Goals  ·  Tracking / Share totals with Duo", 22, 615, 17, width - 44, Silver);
         second.Text("Reset  ·  Customize / Share counts with Duo", 22, 646, 17, width - 44, Silver);
         second.Text("No task names, contacts or custom notes.", 22, 679, 17, width - 44, Muted);
+        second.Line(22, 707, width - 22, 707);
+        if (Switch(second, "atlas", "Atlas · Mutual gaps", 737, f.Atlas)) { f.Atlas = !f.Atlas; changed = true; }
+        second.Text("Both friends must opt in on Duo 0.2.0.2+.", 22, 778, 17, width - 44, Silver);
+        second.Text("Local plugins can read shared missing IDs.", 22, 812, 17, width - 44, Muted);
         if (changed) ApplyPrivacy(f);
-        Finish(c, y + (wide ? 710 : 1436));
+        Finish(c, y + (wide ? 845 : 1571));
     }
 
     private void Invite(Canvas c)

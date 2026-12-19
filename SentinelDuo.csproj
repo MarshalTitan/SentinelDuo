@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.2.0.1</Version>
+    <Version>0.2.0.2</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Duo</Name>
     <Punchline>Compare progress with friends through live sharing or snapshots.</Punchline>
@@ -19,7 +19,7 @@
     <InternalsVisibleTo Include="Tests" />
     <None Include="assets/icon.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="LICENSE-FishTracker.txt" CopyToOutputDirectory="PreserveNewest" />
-    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.6.1.1]" />
-    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.6.1.1]" />
+    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.7.0.1]" />
+    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.7.0.1]" />
   </ItemGroup>
 </Project>

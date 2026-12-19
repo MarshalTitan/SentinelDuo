@@ -74,10 +74,12 @@ internal sealed partial class Feature : IDisposable
             if (framework != null) framework.Update += Background;
         }
         board = new(Profile, null, [], Now);
+        if (pi != null) ConnectAtlas(pi);
     }
 
     public void Dispose()
     {
+        DisconnectAtlas();
         if (client != null)
         {
             client.Logout -= Logout;

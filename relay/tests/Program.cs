@@ -46,7 +46,9 @@ catch
     Console.Error.WriteLine($"Link states: {a.Status}, {b.Status}, {c.Status}, {d.Status}");
     throw;
 }
-await Wait(() => b.Take()?.SequenceEqual(first) == true, "large initial document");
+long firstFrame = 0;
+await Wait(() => b.Take(out firstFrame)?.SequenceEqual(first) == true, "large initial document");
+if (!b.IsCurrent(firstFrame) || b.IsCurrent(0)) throw new Exception("Live update origin");
 await Wait(() => d.Take()?.SequenceEqual(new byte[] { 5, 6, 7 }) == true, "independent friend permissions");
 using var replay = LiveLink.Join(url, "other", invite)!;
 if (a.InviteCode != null || a.Expires != 0) throw new Exception("Code survived acceptance");
@@ -54,6 +56,7 @@ var second = first.ToArray();
 second[24] ^= 3;
 a.Publish(second);
 await Wait(() => b.Take()?.SequenceEqual(second) == true, "live replacement delta");
+if (b.IsCurrent(firstFrame)) throw new Exception("Superseded frame available");
 a.Publish([0]);
 await Wait(() => b.Take()?.SequenceEqual(new byte[] { 0 }) == true, "permission withdrawal");
 b.Publish([2,3]);
@@ -73,6 +76,9 @@ b.Dispose();
 using var after = LiveLink.Resume(url, "character-a", primary)!;
 using var peer = LiveLink.Resume(url, "character-b", secondary)!;
 await Wait(() => after.Online && peer.Online, "saved credential reload");
+after.Publish([91]);
+long oldFrame = 0;
+await Wait(() => peer.Take(out oldFrame)?.SequenceEqual(new byte[] { 91 }) == true, "live proof before interruption");
 await initial.StopAsync();
 await Wait(() => !after.Online && !peer.Online, "relay interruption");
 after.Publish([4]);
@@ -81,6 +87,7 @@ await using var next = DuoRelay.Build(loopbackPort, certificate);
 await next.StartAsync();
 await Wait(() => after.Online && peer.Online && peer.Take()?.SequenceEqual(new byte[] { 5 }) == true,
     "automatic reconnect with only the latest update");
+if (peer.IsCurrent(oldFrame)) throw new Exception("Previous session frame available");
 after.Revoke();
 await Wait(() => peer.Revoked && after.Credential == null && peer.Credential == null, "revocation while online");
 await Wait(() => d.Online && c.Online, "other friendship survives revocation");

@@ -22,6 +22,9 @@ public sealed class Friend
     public bool Resets { get; set; }
     public bool Gil { get; set; }
     public bool Mgp { get; set; }
+    public bool Atlas { get; set; }
+
+    internal long LiveRevision;
 
     internal PeerChannel? Channel;
     internal Task<PeerChannel.Receipt?>? Restoring;
@@ -43,13 +46,14 @@ public sealed class Friend
         Received = null;
         Comparison = null;
         Online = Failed = false;
+        LiveRevision = 0;
         if (revoke)
         {
             Credential = LastEncrypted = "";
             LastSync = 0;
             Fields.Clear();
             Groups.Clear();
-            Gil = Mgp = Goals = Resets = false;
+            Gil = Mgp = Goals = Resets = Atlas = false;
             Mode = Availability.Offline;
         }
     }
@@ -97,7 +101,7 @@ internal sealed record SharedData(Availability Mode, Readings? State = null,
     uint? Gil = null, uint? Mgp = null, GoalCounts? Goals = null, ResetCounts? Resets = null,
     int[]? Wishes = null, Plan[]? Plans = null, int[]? Mounts = null, int[]? Minions = null,
     int[]? Achievements = null, int[]? Fashion = null, int[]? Spells = null, int[]? Fishing = null,
-    int[]? BigFish = null, int[]? Relics = null, int[]? Sightseeing = null)
+    int[]? BigFish = null, int[]? Relics = null, int[]? Sightseeing = null, long? AtlasAt = null)
 {
     internal static readonly SharedData Paused = new(Availability.Unavailable);
     private static readonly JsonSerializerOptions Options = new()
@@ -108,7 +112,7 @@ internal sealed record SharedData(Availability Mode, Readings? State = null,
         AllowDuplicateProperties = false
     };
 
-    internal SharedData For(Friend friend)
+    internal SharedData For(Friend friend, long collected = 0)
     {
         if (!friend.Sending) return Paused;
         var state = State?.Select(friend.Fields);
@@ -125,14 +129,15 @@ internal sealed record SharedData(Availability Mode, Readings? State = null,
             friend.Groups.Contains(Group.Fishing) ? Fishing : null,
             friend.Groups.Contains(Group.BigFish) ? BigFish : null,
             friend.Groups.Contains(Group.Relics) ? Relics : null,
-            friend.Groups.Contains(Group.Sightseeing) ? Sightseeing : null);
+            friend.Groups.Contains(Group.Sightseeing) ? Sightseeing : null,
+            friend.Atlas && collected > 0 && friend.Groups.Any(AtlasLink.Supports) ? collected : null);
     }
 
     internal bool FewerFieldsThan(SharedData old)
     {
         if (Mode == Availability.Unavailable && old.Mode != Mode) return true;
         bool Dropped(object? before, object? after) => before != null && after == null;
-        if (Dropped(old.Gil, Gil) || Dropped(old.Mgp, Mgp) || Dropped(old.Goals, Goals) || Dropped(old.Resets, Resets) ||
+        if (Dropped(old.AtlasAt, AtlasAt) || Dropped(old.Gil, Gil) || Dropped(old.Mgp, Mgp) || Dropped(old.Goals, Goals) || Dropped(old.Resets, Resets) ||
             Dropped(old.Wishes, Wishes) || Dropped(old.Plans, Plans) || Dropped(old.State?.Job, State?.Job) ||
             Dropped(old.State?.Place, State?.Place) || Dropped(old.State?.Activity, State?.Activity) ||
             Dropped(old.State?.Gear, State?.Gear) || Dropped(old.State?.Food, State?.Food) ||

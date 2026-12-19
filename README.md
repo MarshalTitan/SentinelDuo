@@ -44,6 +44,18 @@ Ready is a separate, temporary signal set on your own dashboard card. Enable **R
 
 **Optional totals** require a second permission in the source plugin. In Goals, choose **Tracking → Share totals with Duo** to supply tracked, completed and pinned counts. In Reset, choose **Customize → Share counts with Duo** for daily and weekly counts. Enable the corresponding switch for each friend in Duo. Task names and private notes stay local. A disabled or unavailable provider leaves that field empty.
 
+### Sentinel Atlas
+
+Update both players to Duo **0.2.0.2** or newer before turning this on. Prior releases reject updates containing the Atlas permission. Leave the switch off for friends using those releases.
+
+1. Both players open `/sduo friends`, select the other player and enable the collection groups they want to compare.
+2. Each player enables **Atlas · Mutual gaps** for this friendship. This permission defaults off. Both players must be online and sharing as Available or Busy.
+3. Open **Together** in Sentinel Atlas and enable Duo for your character. Wait for both collection scans to finish. If results stay empty, check your system clocks and confirm both players enabled the same groups. Load the in-game achievements list to confirm missing achievements.
+
+The switch allows local Dalamud plugins to read the selected friend's mutual gaps. It sends the collection scan time to the friend along with the existing approved fields. Turning off the switch stops local reads immediately and withdraws permission from the peer on the next successful update. Selecting **Snapshot view** also stops local reads.
+
+The read-only, no-argument `Sentinel.SentinelDuo.SharedMissing.v1` IPC returns an empty string when unavailable or a JSON object mapping jointly observed categories to unsigned row IDs. The supported keys are `Mounts`, `Minions` (Companion), `Achievements`, `Spells` (AozAction), `Fishing` and `BigFish` (Item), and `Sightseeing` (Adventure). An empty array means no confirmed mutual gaps among compared rows. Results exclude names, credentials, currency, raw ownership lists, manual entries, unknowns, disconnected or restored readings, and scans over three minutes old. Atlas displays the subset it can place in its own catalogue.
+
 ### Privacy and operation
 
 Duo uses a separate credential for every friendship and an end-to-end TLS session inside the secure relay WebSocket. Windows user data protection encrypts credentials and cached live updates locally with character and friendship context. Protect the Windows account, configuration and backups. Losing access to that Windows profile can require a fresh invite. No account ID, character ID, character name, FC information, local nickname, invitation secret or custom text is included in live game updates. There is no player directory. The relay can observe IP addresses, timing and traffic sizes. A recipient can retain previously seen information. Removing a friend cannot erase someone else's copies or old backups.
