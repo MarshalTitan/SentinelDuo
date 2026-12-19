@@ -3,7 +3,7 @@
     "Author": "MTitan",
     "Name": "Sentinel Duo",
     "InternalName": "SentinelDuo",
-    "AssemblyVersion": "0.1.0.0",
+    "AssemblyVersion": "0.1.0.1",
     "Description": "Privately compare two progression snapshots and plan activities together. Use /sduo to open Sentinel Duo. Works independently of Sentinel Hub.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/MarshalTitan/SentinelDuo",
@@ -20,12 +20,12 @@
     "IconUrl": "https://raw.githubusercontent.com/MarshalTitan/SentinelDuo/main/assets/icon.png",
     "Punchline": "Privately compare two progression snapshots and plan activities together.",
     "AcceptsFeedback": true,
-    "TestingAssemblyVersion": "0.1.0.0",
+    "TestingAssemblyVersion": "0.1.0.1",
     "TestingDalamudApiLevel": 15,
     "SupportsProfiles": true,
-    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelDuo/releases/download/v0.1.0.0/SentinelDuo.zip",
-    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelDuo/releases/download/v0.1.0.0/SentinelDuo.zip",
-    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelDuo/releases/download/v0.1.0.0/SentinelDuo.zip",
-    "LastUpdate": 1797638786
+    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelDuo/releases/download/v0.1.0.1/SentinelDuo.zip",
+    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelDuo/releases/download/v0.1.0.1/SentinelDuo.zip",
+    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelDuo/releases/download/v0.1.0.1/SentinelDuo.zip",
+    "LastUpdate": 1797693235
   }
 ]
