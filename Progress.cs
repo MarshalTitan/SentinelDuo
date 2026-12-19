@@ -2,6 +2,7 @@ namespace SentinelDuo;
 
 public sealed class Settings : SentinelCore.UI.SentinelPreferences
 {
+    public int FriendsSchema { get; set; }
     public Dictionary<string, DuoProfile> Profiles { get; set; } = new();
 }
 
@@ -17,6 +18,8 @@ public sealed record Session(Plan Plan, long When);
 
 public sealed class DuoProfile
 {
+    public List<Friend> Friends { get; set; } = [];
+    public Guid SelectedFriend { get; set; }
     public Guid Alias { get; set; } = Guid.NewGuid();
     public HashSet<Scope> Share { get; set; } = [];
     public HashSet<Group> Collections { get; set; } = [];

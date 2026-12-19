@@ -4,7 +4,7 @@
     "Name": "Sentinel Duo",
     "InternalName": "SentinelDuo",
     "AssemblyVersion": "0.1.0.1",
-    "Description": "Privately compare two progression snapshots and plan activities together. Use /sduo to open Sentinel Duo. Works independently of Sentinel Hub.",
+    "Description": "Compare selected progress with friends and plan activities. Live updates use a secure relay. Manual snapshots work offline. Open /sduo to get started.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/MarshalTitan/SentinelDuo",
     "Tags": [
@@ -18,7 +18,7 @@
     "CanUnloadAsync": false,
     "LoadPriority": 0,
     "IconUrl": "https://raw.githubusercontent.com/MarshalTitan/SentinelDuo/main/assets/icon.png",
-    "Punchline": "Privately compare two progression snapshots and plan activities together.",
+    "Punchline": "Compare progress with friends through live sharing or snapshots.",
     "AcceptsFeedback": true,
     "TestingAssemblyVersion": "0.1.0.1",
     "TestingDalamudApiLevel": 15,

@@ -16,9 +16,11 @@ internal sealed class Planning
     private readonly long now;
 
     public Planning(DuoProfile profile, Presence? status, IEnumerable<Entry> entries, long now)
+        : this(profile, status, entries, now, profile.Partner) { }
+
+    internal Planning(DuoProfile profile, Presence? status, IEnumerable<Entry> entries, long now, Snapshot? other)
     {
         this.now = now;
-        var other = profile.Partner;
         mine = profile.Wishes;
         theirs = [.. other?.Wishes ?? []];
         favorites = profile.Favorites;

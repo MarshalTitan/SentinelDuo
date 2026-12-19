@@ -53,6 +53,19 @@ internal sealed class Observations(IClientState client, IPlayerState player, IOb
     private static readonly GameInventoryType[] MainBags = [GameInventoryType.Inventory1, GameInventoryType.Inventory2,
         GameInventoryType.Inventory3, GameInventoryType.Inventory4];
 
+    internal static unsafe (uint? Gil, uint? Mgp) Currency(bool gil, bool mgp)
+    {
+        if (!gil && !mgp) return default;
+        try
+        {
+            var manager = Manager.Instance();
+            if (manager != null)
+                return (gil ? manager->GetGil() : null, mgp ? manager->GetGoldSaucerCoin() : null);
+        }
+        catch (Exception) { }
+        return default;
+    }
+
     private static unsafe Gauge? Weekly()
     {
         try
@@ -82,7 +95,7 @@ internal sealed class Observations(IClientState client, IPlayerState player, IOb
         return state != null && state->IsLoaded ? state->IsFishCaught(id) : null;
     }
 
-    // The caller advances a short slice only when the window is visible and the same
+    // The caller advances a short slice when a page or live permission needs it and the same
     // character is available. Never retain a pointer into game memory between frames.
     internal IEnumerable<Entry?> Scan()
     {

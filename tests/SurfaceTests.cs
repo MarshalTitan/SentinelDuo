@@ -18,6 +18,7 @@ internal static class SurfaceTests
             io.DeltaTime = 1 / 60f;
             io.Fonts.AddFontDefault();
             if (!io.Fonts.Build()) throw new InvalidOperationException("Font build");
+            CheckSelectionDuringClick();
             var options = new Settings();
             using var feature = Demo.Create(options);
             using var panel = new SentinelPanel(options, "Sentinel Duo", feature.Pages, () => { }, feature.Draw) { Open = true };
@@ -53,9 +54,62 @@ internal static class SurfaceTests
                     }
                     count++;
                 }
+                options.Minimized = false;
+                feature.Command("add");
+                ImGui.NewFrame();
+                panel.Draw();
+                ImGui.Render();
+                if (ImGui.GetDrawData().TotalVtxCount < 100) throw new Exception("Empty add friend window");
+                count++;
+                options.Page = 0;
             }
         }
         finally { ImGui.DestroyContext(ctx); }
         Console.WriteLine($"PASS {count} native page, minimize, resolution, text and theme combinations.");
+    }
+
+    private static void CheckSelectionDuringClick()
+    {
+        var io = ImGui.GetIO();
+        io.DisplaySize = new(1600, 1600);
+        foreach (var mode in new[] { false, true })
+        {
+            using var feature = Demo.Create(new() { Page = 5, FriendsSchema = 1 });
+            var first = feature.Profile.Friends[0];
+            var second = feature.Profile.Friends[1];
+            float y = mode ? 592 : 801; // Available button or first permission row
+            void Frame()
+            {
+                ImGui.NewFrame();
+                ImGui.SetNextWindowPos(Vector2.Zero);
+                ImGui.SetNextWindowSize(new Vector2(1140, 1540));
+                ImGui.Begin("Consent tests", ImGuiWindowFlags.NoTitleBar);
+                feature.Draw(5, new(new Vector2(12, 12), 1, 1080, 1490));
+                ImGui.End();
+                ImGui.Render();
+            }
+            io.AddMousePosEvent(122, y + 12);
+            Frame();
+            Frame();
+            io.AddMouseButtonEvent(0, true);
+            Frame();
+            feature.Forget(first);
+            // One fewer friend row (-76) and a notice (+43). Release over the
+            // same control for the next friend. No permission may change.
+            io.AddMousePosEvent(122, y + 12 - 33);
+            io.AddMouseButtonEvent(0, false);
+            Frame();
+            Frame();
+            if (feature.Profile.SelectedFriend != second.Id || second.Fields.Count != 0 || second.Mode != Availability.Busy)
+                throw new Exception("Old click applied to the new friend");
+            // Prove the release was over a functioning control.
+            io.AddMouseButtonEvent(0, true);
+            Frame();
+            io.AddMouseButtonEvent(0, false);
+            Frame();
+            if (mode ? second.Mode != Availability.Available : !second.Fields.Contains(Scope.Job))
+                throw new Exception("Expected the new click to update only this friend");
+        }
+        Console.WriteLine("PASS Friend removal mid-click isolates grants and availability");
     }
 }

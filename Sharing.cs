@@ -55,8 +55,8 @@ internal sealed partial class Feature
 
     private void Sharing(Canvas c)
     {
-        Title(c, "Private sharing", 202);
-        if (c.Button("disconnect", "Disconnect", c.Width - 193, 14, 193, 48, Icon.Close, Gold))
+        Title(c, "Manual snapshots", 202);
+        if (c.Button("disconnect", "Forget snapshot", c.Width - 193, 14, 193, 48, Icon.Close, Gold))
         {
             disconnecting = !disconnecting;
             DiscardCandidate();
@@ -68,9 +68,9 @@ internal sealed partial class Feature
             var box = c.At(0, y, c.Width, 134);
             box.Fill(0, 0, c.Width, 134, Panel, 12, 1, true);
             box.Edge(0, 0, c.Width, 134, Gold, 12);
-            box.Text("Forget their snapshot and key, reset outgoing permissions and rotate your alias?",
+            box.Text("Forget manual snapshot and key, reset snapshot permissions and rotate your alias?",
                 18, 27, 20, c.Width - 36);
-            box.Text("Your wishes and run history stay local. Copies already shared cannot be revoked.",
+            box.Text("Live friends and personal lists are kept. Shared copies cannot be recalled.",
                 18, 56, 18, c.Width - 36, Silver);
             if (box.Button("confirm", "Forget partner", 18, 81, 190, 40, color: Gold))
             {
@@ -79,7 +79,7 @@ internal sealed partial class Feature
                 disconnecting = false;
                 SetStatus(null);
                 Changed();
-                note = "Disconnected. Clear any saved keys and copies separately.";
+                note = "Manual snapshot removed. Clear saved keys and copies separately.";
             }
             if (box.Button("cancel", "Cancel", 221, 81, 119, 40)) disconnecting = false;
             y += 150;
@@ -165,7 +165,7 @@ internal sealed partial class Feature
                         "Review before saving. This replaces their last snapshot.";
             }
         }
-        card.Text(note.Length > 0 ? note : "Only the fields you select can leave Duo.",22,214,18,c.Width-44,Silver);
+        card.Text(note.Length > 0 ? note : "These permissions affect manual snapshots only.",22,214,18,c.Width-44,Silver);
         y += card.Height + 16;
         if ((incoming ?? outgoing) is { } preview)
         {
@@ -211,7 +211,7 @@ internal sealed partial class Feature
             Profile.Alerts = !Profile.Alerts;
             Changed();
         }
-        if (Switch(local, "hub", "Expose availability and suggested activity to local plugins", 139, Profile.HubSummary))
+        if (Switch(local, "hub", "Share snapshot summary with local plugins", 139, Profile.HubSummary))
         {
             Profile.HubSummary = !Profile.HubSummary;
             Changed();

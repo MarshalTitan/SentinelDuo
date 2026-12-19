@@ -13,9 +13,10 @@ internal sealed partial class Feature
         if (c.Button("history", "History", c.Width - 163, 14, 163, 48, Icon.History)) Navigate(3);
         var tipCount = Math.Max(1, Math.Min(3, board.Picks.Count));
         var tips = c.At(0, 82, c.Width, 78 + tipCount * 59);
-        tips.Card("What could we do?", Icon.Target);
+        tips.Card(Selected is { } live ? live.Nickname + (live.Online ? "  ·  Together" : "  ·  Last known") :
+            "What could we do?", Icon.Target);
         if (board.Picks.Count == 0)
-            tips.Text("Select interests and exchange snapshots for suggestions.", 24, 99, 20, c.Width - 48, Silver);
+            tips.Text("Select interests and compare them with a friend or snapshot.", 24, 99, 20, c.Width - 48, Silver);
         for (int i = 0; i < Math.Min(3, board.Picks.Count); i++)
         {
             var entry = board.Picks[i];
@@ -43,7 +44,7 @@ internal sealed partial class Feature
             rows.Text(Planning.Caption(plan), 24, y, 20, left - 30);
             rows.Toggle(left + right / 2 - 24, y, Profile.Plans.Contains(plan));
             if (rows.Hit("plan" + i, left, y - 24, right, 48, "Toggle your interest")) Toggle(Profile.Plans, plan);
-            var other = Profile.Partner?.Plans?.Contains(plan);
+            var other = Peer?.Plans?.Contains(plan);
             rows.Text(other switch { true => "Yes", false => "No", _ => "—" },
                 left + right, y, 19, right, other == true ? Mint : Muted, align: .5f);
             rows.Text(Profile.Counts.GetValueOrDefault(plan).ToString(), left + 2 * right, y, 19, right, align: .5f);

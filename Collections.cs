@@ -25,8 +25,9 @@ internal sealed partial class Feature
         Title(c, "Collections", 158);
         if (c.Button("refresh", scan == null ? "Refresh" : "Reading…", c.Width - 149, 14, 149, 47, Icon.Pulse))
             nextScan = 0;
-        c.Text(scanNotice.Length > 0 ? scanNotice : $"You  ·  {Time(Collected)}     /     Partner  ·  " +
-            (Profile.Partner is { } partner ? Time(partner.ProgressAt ?? partner.At) : "No snapshot"), 5, 96, 19, c.Width - 10, Silver);
+        c.Text(scanNotice.Length > 0 ? scanNotice : $"You  ·  {Time(Collected)}     /     " +
+            (Selected is { } live ? live.Nickname + (live.Online ? "  ·  " : "  ·  Last known  ") : "Partner  ·  ") +
+            (Peer is { } partner ? Time(partner.ProgressAt ?? partner.At) : "No snapshot"), 5, 96, 19, c.Width - 10, Silver);
 
         var wide = c.Width >= 850;
         var unit = wide ? (c.Width - 24) / 3 : (c.Width - 12) / 2;
@@ -107,6 +108,7 @@ internal sealed partial class Feature
                 foreach (var update in Manual.Relics(Profile)) Rows[update.Key] = update;
                 if (row.Owned == false && Profile.Wishes.Contains(row.Key))
                     Alert("Wishlist progress  ·  You recorded a finished relic.");
+                if (ShareCollections) shared = SharedData.Collections(shared, Rows.Values);
                 Changed();
             }
             var x = left + side * 2;

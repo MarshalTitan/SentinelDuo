@@ -39,6 +39,41 @@ internal static class Demo
         feature.Attach(profile, new(new(31, 100), new(1, 130), Activity.Exploring, 94, 2310,
             new(24, 140), new(420, 450), Presence.Ready), now);
         feature.CommitRows(entries.ToDictionary(e => e.Key), now);
+        CreateFriends(feature);
+        if (Environment.GetEnvironmentVariable("DUO_DEMO_INVITE") == "1")
+        {
+            feature.Profile.Friends.Clear();
+            feature.SelectFriend(null);
+            feature.Command("add");
+        }
         return feature;
+    }
+    internal static void CreateFriends(Feature feature)
+    {
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var primary = new Friend
+        {
+            Nickname = "Map partner", Relay = "wss://relay.example/v1", Online = true,
+            Fields = [Scope.Job, Scope.Place, Scope.Activity, Scope.Presence, Scope.Wishes, Scope.Plans],
+            Groups = [Group.Mounts, Group.Minions], Resets = true, Goals = true
+        };
+        var second = new Friend { Nickname = "Raid partner", Relay = primary.Relay, Online = true, Mode = Availability.Busy };
+        var third = new Friend { Nickname = "Fishing partner", Relay = primary.Relay, Mode = Availability.Offline };
+        var sample = feature.Profile.Partner!;
+        var current = new SharedData(Availability.Available, sample.State, Goals: new(9, 3, 5),
+            Resets: new(4, 15, 3, 7), Wishes: sample.Wishes, Plans: sample.Plans,
+            Mounts: sample.Progress.Where(i => Entry.GroupOf(Math.Abs(i)) == Group.Mounts).ToArray(),
+            BigFish: sample.Progress.Where(i => Entry.GroupOf(Math.Abs(i)) == Group.BigFish).ToArray());
+        Set(primary, current, 3);
+        Set(second, new SharedData(Availability.Busy, new(new(31, 100), Activity: Activity.Duty)), 41);
+        Set(third, new SharedData(Availability.Available, new(Activity: Activity.Fishing)), 3793);
+        feature.SelectFriend(primary);
+        void Set(Friend f, SharedData data, int secondsAgo)
+        {
+            feature.Profile.Friends.Add(f);
+            f.LastSync = now - secondsAgo;
+            f.Received = data;
+            f.Comparison = data.View(f.Id, f.LastSync);
+        }
     }
 }

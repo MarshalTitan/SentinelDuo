@@ -15,7 +15,8 @@ internal sealed partial class Feature : IDisposable
         new(1, "Collections", ObsidianIcon.Book),
         new(2, "Activities", ObsidianIcon.Target),
         new(3, "History", ObsidianIcon.History),
-        new(4, "Sharing", ObsidianIcon.Shield, true)
+        new(4, "Snapshots", ObsidianIcon.Shield, true),
+        new(5, "Friends", ObsidianIcon.Plug)
     ];
 
     private readonly Settings settings;
@@ -54,19 +55,36 @@ internal sealed partial class Feature : IDisposable
         this.save = save;
         this.client = client;
         this.player = player;
+        ipc = pi;
+        this.framework = framework;
+        unlocks = unlock;
+        if (settings.FriendsSchema == 0)
+        {
+            if (settings.Page == 5) settings.Page = 6; // Existing Appearance navigation
+            settings.FriendsSchema = 1;
+        }
         this.notifications = notifications;
         if (client != null && player != null && objects != null && inventory != null && data != null &&
             unlock != null && condition != null)
         {
             game = new(client, player, objects, inventory, data, unlock, condition);
             client.Logout += Logout;
+            client.EnterPvP += Suspend;
+            unlock.Unlock += Unlocked;
+            if (framework != null) framework.Update += Background;
         }
         board = new(Profile, null, [], Now);
     }
 
     public void Dispose()
     {
-        if (client != null) client.Logout -= Logout;
+        if (client != null)
+        {
+            client.Logout -= Logout;
+            client.EnterPvP -= Suspend;
+        }
+        if (framework != null) framework.Update -= Background;
+        if (unlocks != null) unlocks.Unlock -= Unlocked;
         Reset();
     }
 
@@ -74,6 +92,7 @@ internal sealed partial class Feature : IDisposable
 
     private void Reset()
     {
+        CloseFriends();
         connected = false;
         character = 0;
         summary = "Open Duo to check availability";
@@ -102,10 +121,15 @@ internal sealed partial class Feature : IDisposable
 
     public bool Command(string args)
     {
+        if (string.Equals(args.Trim(), "add", StringComparison.OrdinalIgnoreCase))
+        {
+            AddFriend();
+            return false;
+        }
         var page = args.Trim().ToLowerInvariant() switch
         {
             "together" => 0, "collections" => 1, "activities" => 2,
-            "history" => 3, "share" or "sharing" => 4, _ => -1
+            "history" => 3, "share" or "sharing" or "snapshots" => 4, "friends" => 5, _ => -1
         };
         if (page >= 0) Navigate(page);
         return false;
@@ -122,7 +146,7 @@ internal sealed partial class Feature : IDisposable
         save();
     }
 
-    private bool Update()
+    private bool Update(bool visible = true)
     {
         if (game == null || player == null) return connected;
         if (!game.Available) return false;
@@ -137,12 +161,20 @@ internal sealed partial class Feature : IDisposable
                 settings.Profiles[id] = profile;
                 save();
             }
+            localKey = id;
             Attach(profile, game.Read(null), Now);
+            StartFriends();
         }
 
         var now = Now;
-        if (status != null && now - statusAt > 900) { status = null; plannedAt = 0; }
-        if (now != Sampled)
+        if (status != null && now - statusAt > 900)
+        {
+            status = null;
+            State = State with { Presence = null };
+            outgoing = null;
+            plannedAt = 0;
+        }
+        if ((visible || HasReadings()) && now != Sampled)
         {
             State = game.Read(status);
             Sampled = now;
@@ -154,14 +186,16 @@ internal sealed partial class Feature : IDisposable
             nextScan = 0;
         }
         lastAdvance = now;
-        if (scan == null && now >= nextScan)
+        if (scan == null && Interlocked.Exchange(ref unlockDirty, 0) != 0)
+            nextScan = 0;
+        if (scan == null && now >= nextScan && (visible || ShareCollections))
         {
             scanNotice = "";
             staged = [];
             scan = game.Scan().GetEnumerator();
         }
-        if (scan != null) Advance(now);
-        if (now / 175 != plannedAt / 175 || plannedAt == 0 || Profile.Partner is { } partner && partner.Fresh(plannedAt) != partner.Fresh(now))
+        if (scan != null && (visible || ShareCollections)) Advance(now);
+        if (now / 175 != plannedAt / 175 || plannedAt == 0 || Peer is { } partner && partner.Fresh(plannedAt) != partner.Fresh(now))
             Rebuild();
         return true;
     }
@@ -173,6 +207,7 @@ internal sealed partial class Feature : IDisposable
         State = state;
         statusAt = Sampled = now;
         status = state.Presence;
+        RefreshLists();
         foreach (var row in Manual.Relics(Profile)) Rows[row.Key] = row;
         Rebuild();
     }
@@ -184,13 +219,16 @@ internal sealed partial class Feature : IDisposable
             fresh.GetValueOrDefault(id)?.Owned == true);
         Rows = fresh;
         Collected = now;
+        if (ShareCollections) shared = SharedData.Collections(shared, Rows.Values);
         Rebuild();
         if (gained > 0) Alert($"Wishlist progress  ·  {gained} newly collected");
     }
 
     private void Advance(long now)
     {
-        if (scan == null) return;
+        var clock = Environment.TickCount64;
+        if (scan == null || clock < nextAdvance) return;
+        nextAdvance = clock + 16;
         var started = Stopwatch.GetTimestamp();
         try
         {
@@ -221,9 +259,12 @@ internal sealed partial class Feature : IDisposable
     {
         results = null;
         plannedAt = Now;
-        board = new(Profile, status, Rows.Values, plannedAt);
-        var peer = Profile.Partner;
-        summary = !Profile.HubSummary ? "Duo summary is private" :
+        var peer = Peer;
+        var local = Selected;
+        var ready = local == null || local.Mode == Availability.Available &&
+            local.Online && local.Received?.Mode == Availability.Available;
+        board = new(Profile, ready ? status : null, Rows.Values, plannedAt, peer);
+        summary = local != null || !Profile.HubSummary ? "Duo summary is private" :
             peer == null ? "No partner snapshot" :
             !peer.Fresh(plannedAt) ? "Partner snapshot is stale" :
             $"Partner  ·  {peer.State.Presence?.ToString() ?? "Unknown"}\n" +
@@ -234,6 +275,7 @@ internal sealed partial class Feature : IDisposable
 
     private void Changed()
     {
+        RefreshLists();
         outgoing = null;
         Rebuild();
         save();
@@ -251,8 +293,9 @@ internal sealed partial class Feature : IDisposable
     {
         if (!snapshot.CanAccept(Profile, Now)) { note = "Preview expired or superseded."; return; }
         var wasReady = Profile.Partner is { State.Presence: Presence.Ready } p && p.Fresh(Now);
-        var previous = board;
+        var previous = new Planning(Profile, status, Rows.Values, Now);
         Profile.Partner = snapshot;
+        Profile.SelectedFriend = Guid.Empty;
         incoming = null;
         Changed();
         note = "Partner snapshot saved on this device.";

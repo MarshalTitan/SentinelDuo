@@ -133,6 +133,8 @@ Check(!peer.HubSummary && peer.Partner == null && peer.Alias != originalAlias &&
 
 var testSettings = new Settings();
 using var demo = Demo.Create(testSettings);
+Check(demo.Summary().Contains("private"), "Old Hub consent cannot leak a new live friend");
+demo.SelectFriend(null);
 Check(demo.Summary().Contains("Ready") && demo.Summary().Length < 160, "Hub endpoint contains compact summary");
 Check(!demo.Command("collections") && testSettings.Page == 1, "Direct page command");
 var profileJson = Newtonsoft.Json.JsonConvert.SerializeObject(demo.Profile);
@@ -164,5 +166,7 @@ Check(empty.CurrentFingerprint == wrong.Fingerprint() && empty.CandidateFingerpr
 empty.ReadPartnerKey(key.KeyText());
 empty.Dispose();
 Check(empty.CurrentFingerprint == null && empty.CandidateFingerprint == null, "Unload clears both keys");
+LiveTests.Run();
+FriendTests.Run();
 SentinelDuo.SurfaceTests.Run();
 Console.WriteLine($"Sentinel Duo passed {checks} checks.");

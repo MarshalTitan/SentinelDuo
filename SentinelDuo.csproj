@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.1.0.1</Version>
+    <Version>0.2.0.0</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Duo</Name>
-    <Punchline>Privately compare two progression snapshots and plan activities together.</Punchline>
-    <Description>Privately compare two progression snapshots and plan activities together. Use /sduo to open Sentinel Duo. Works independently of Sentinel Hub.</Description>
+    <Punchline>Compare progress with friends through live sharing or snapshots.</Punchline>
+    <Description>Compare selected progress with friends and plan activities. Live updates use a secure relay. Manual snapshots work offline. Open /sduo to get started.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelDuo</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelDuo/main/assets/icon.png</IconUrl>
     <Tags>sentinel;utility;duo</Tags>
@@ -15,11 +15,11 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="tests/**/*.cs" />
+    <Compile Remove="tests/**/*.cs;relay/**/*.cs" />
     <InternalsVisibleTo Include="Tests" />
     <None Include="assets/icon.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="LICENSE-FishTracker.txt" CopyToOutputDirectory="PreserveNewest" />
-    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.6.0.1]" />
-    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.6.0.1]" />
+    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.6.1.1]" />
+    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.6.1.1]" />
   </ItemGroup>
 </Project>
