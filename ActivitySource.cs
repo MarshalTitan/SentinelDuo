@@ -4,6 +4,7 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Plugin.Services;
 using Lumina.Excel.Sheets;
 using SentinelCore.UI;
+using SentinelCore.Diagnostics;
 
 namespace SentinelDuo;
 
@@ -76,6 +77,22 @@ internal sealed partial class Feature
     private readonly IDutyState? duty;
     private readonly IPartyList? party;
     private bool loading;
+    private readonly IDisposable? signalSubscription;
+    private int completedWork;
+
+    private void OnSignal(SentinelSignal signal)
+    {
+        if (signal.Kind != SignalKind.ActivityCompleted) return;
+        // Inspect no custom text and never touch UI or game state on an IPC dispatch thread.
+        var work = signal.Source switch
+        {
+            SignalSource.SRank => Work.Hunts, SignalSource.Train => Work.Train,
+            SignalSource.Leves => Work.Leves, SignalSource.Scheduler => Work.Scheduler,
+            SignalSource.Azure => Work.Azure, SignalSource.Workshop => Work.Workshop,
+            _ => (Work)0
+        };
+        if (work != 0) Interlocked.Exchange(ref completedWork, (int)work);
+    }
 
     private void TerritoryChanged(uint _) => RefreshLive();
     private void RefreshLive() { nextCheck = nextSample = Sampled = 0; }
@@ -124,11 +141,15 @@ internal sealed partial class Feature
 
     private LiveActivity? ReadLive(long now)
     {
+        var signal = (Work)Interlocked.Exchange(ref completedWork, 0);
         if (!Profile.Friends.Exists(f => f.Sending && f.Live.Count > 0)) return null;
         var live = game?.Live(timing, duty, party, now);
         if (live == null || ipc == null ||
             !Profile.Friends.Exists(f => f.Sending && (f.Live.Contains(LiveField.Workflow) || f.Live.Contains(LiveField.Estimate))))
             return live;
+        var prior = shared.Live?.Workflow;
+        if (signal != 0 && prior?.Plugin == signal && prior.Phase != WorkPhase.Completed)
+            return live with { Workflow = new(signal, WorkPhase.Completed, 100) };
         WorkUpdate? completed = null;
         foreach (var (kind, id) in Workflows)
         {
@@ -136,7 +157,11 @@ internal sealed partial class Feature
             {
                 if (WorkflowPort.Read(ipc, id) is not { } state ||
                     WorkUpdate.Read(kind, state.Phase, state.Done, state.Total) is not { } work) continue;
-                if (work.Phase == WorkPhase.Completed) { completed ??= work; continue; }
+                if (work.Phase == WorkPhase.Completed)
+                {
+                    if (prior?.Plugin == kind) completed = work;
+                    continue;
+                }
                 return live with { Workflow = work, Estimate = state.RemainingSeconds is >= 0 and <= 604800 ? state.RemainingSeconds : null };
             }
             catch { /* Missing plugin */ }

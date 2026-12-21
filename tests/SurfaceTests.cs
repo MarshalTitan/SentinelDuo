@@ -55,6 +55,13 @@ internal static class SurfaceTests
                     count++;
                 }
                 options.Minimized = false;
+                feature.Command("party");
+                ImGui.NewFrame();
+                panel.Draw();
+                ImGui.Render();
+                if (options.Page != 5 || ImGui.GetDrawData().TotalVtxCount < 100)
+                    throw new Exception("Empty party and live permissions window");
+                count++;
                 feature.Command("add");
                 ImGui.NewFrame();
                 panel.Draw();

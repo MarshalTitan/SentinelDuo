@@ -11,6 +11,7 @@ In Dalamud Settings → Experimental → Custom Plugin Repositories, add [the Se
 | `/sduo together` | Select a friend and compare readiness and progress |
 | `/sduo add` | Create or accept a one-time invitation |
 | `/sduo friends` | Manage friends, availability and permissions |
+| `/sduo party` | Open the selected friend's local party association and live permissions |
 | `/sduo collections` | Find shared gaps, record relics and manage wishlists |
 | `/sduo activities` | Select interests and log runs |
 | `/sduo history` | Review recent activity or undo the latest run |
@@ -52,11 +53,11 @@ Update both players before enabling the new fields. Earlier Duo versions deliber
 - Duty titles and content types resolve on the receiving client from game data. Duty and queue times start at the first observation if Duo missed the start. The duty state and completion event determine progress, with no guessed percentage. Some instances have only a territory name. HP and party size can reveal life status or solo play even when the separate field is off.
 - For a single achievement, enter its row ID, check the title, choose **Use this achievement** and enable **Selected achievement**. To share a measured counter too, enable **Share counter** for that goal in Sentinel Goals. Enter 0 to clear. **Active plugin and progress** uses the first active supported Sentinel workflow. **Workflow time remaining** uses only reported estimates. No workflow labels or custom notes go over the connection.
 - Both friends must turn on **Hub availability and activity** before the selected live friend's availability and shared activity category can be read through local summary IPC. Disable either side to revoke. The Hub invite shortcut opens Duo. It cannot send a party invite.
-- Enable any local notification under **Party & live**. Your friend must share the corresponding category. A workflow notification requires a confirmed final count, a duty clear requires the game's completion signal and returning online does not replay old completion notifications.
+- Enable any local notification under **Party & live**. Your friend must share the corresponding category. A workflow notification requires a matching completion signal or a confirmed final count, a duty clear requires the game's completion signal and returning online does not replay old completion notifications.
 
 #### Party
 
-Save the desired native game's friend in **First Last@HomeWorld** format under **Party & live**. This is a local association, protected with Windows user encryption and separate for each character and friend. Clear the field and click **Remove** to forget it. Check the association before sending. If the client has no friend data yet, load the in-game friend list once.
+Save your in-game friend's character and home world in **First Last@HomeWorld** format under **Party & live**. This is a local association, protected with Windows user encryption and separate for each character and friend. Clear the field and click **Remove** to forget it. Check the association before sending. If the client has no friend data yet, load the in-game friend list once.
 
 On **Together**, choose **Invite to Party** on that friend's card. Duo checks the party, availability, leadership, zone, combat, queue and invitation cooldown, then looks up the local friend and asks the game for a normal or cross-world invitation. **Invitation sent** means the native client submitted the request. The game can still decline. To ask instead, both players enable **Party invite requests** and one chooses **Request Party Invite**. This sends only a short-lived request signal. Your friend must click **Invite to Party**. No automatic acceptance or invitations.
 

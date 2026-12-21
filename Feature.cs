@@ -81,11 +81,16 @@ internal sealed partial class Feature : IDisposable
             if (framework != null) framework.Update += Background;
         }
         board = new(Profile, null, [], Now);
-        if (pi != null) ConnectAtlas(pi);
+        if (pi != null)
+        {
+            ConnectAtlas(pi);
+            signalSubscription = SentinelSignals.Listen(pi, OnSignal);
+        }
     }
 
     public void Dispose()
     {
+        signalSubscription?.Dispose();
         DisconnectAtlas();
         if (client != null)
         {
@@ -108,6 +113,7 @@ internal sealed partial class Feature : IDisposable
     {
         CloseFriends();
         timing.Reset();
+        Interlocked.Exchange(ref completedWork, 0);
         loading = liveSettings = false;
         nextPartyInvite = 0;
         connected = false;
@@ -141,6 +147,13 @@ internal sealed partial class Feature : IDisposable
         if (string.Equals(args.Trim(), "add", StringComparison.OrdinalIgnoreCase))
         {
             AddFriend();
+            return false;
+        }
+        if (string.Equals(args.Trim(), "party", StringComparison.OrdinalIgnoreCase))
+        {
+            liveSettings = true;
+            adding = false;
+            Navigate(5);
             return false;
         }
         var page = args.Trim().ToLowerInvariant() switch

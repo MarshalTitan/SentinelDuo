@@ -50,7 +50,8 @@ internal sealed partial class Observations
                 string.Equals(member.World.ValueNullable?.Name.ToString(), target.World, StringComparison.OrdinalIgnoreCase))
                 joined = true;
 
-        var leader = party.Length <= 1 || (ulong)(party[(int)party.PartyLeaderIndex]?.ContentId ?? 0) == player.ContentId;
+        var leader = party.Length <= 1 || party.PartyLeaderIndex < party.Length &&
+            (ulong)(party[(int)party.PartyLeaderIndex]?.ContentId ?? 0) == player.ContentId;
         var busy = client.IsPvPExcludingDen || condition[ConditionFlag.BoundByDuty] ||
             condition[ConditionFlag.BoundByDuty56] || condition[ConditionFlag.BoundByDuty95] ||
             condition[ConditionFlag.InCombat] || condition[ConditionFlag.InDutyQueue] ||
