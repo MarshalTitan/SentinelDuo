@@ -61,8 +61,8 @@ internal sealed partial class Feature
         var offline = friend != null && !friend.Online;
         var hero = c.At(0, top, c.Width, 160);
         hero.Fill(0, 0, hero.Width, hero.Height, Panel, 13, 1, true);
-        hero.Fade(settings.Theme == 1 ? 0x1b3866u : 0x14533eu, hero.Width * .87f, hero.Height, .92f, false);
-        hero.Edge(0, 0, hero.Width, hero.Height, settings.Theme == 1 ? Rule : 0x476b60u, 13);
+        hero.Fade(SentinelCore.UI.Appearance.Resolve(settings.Theme) == 1 ? 0x1b3866u : 0x14533eu, hero.Width * .87f, hero.Height, .92f, false);
+        hero.Edge(0, 0, hero.Width, hero.Height, SentinelCore.UI.Appearance.Resolve(settings.Theme) == 1 ? Rule : 0x476b60u, 13);
         hero.Icon(Icon.Target, 42, 35, 30, Mint);
         hero.Text(offline ? "Last-known activity suggestions" : "Suggested activity", 73, 35, 21, hero.Width - 90, Mint, true);
         var pick = board.Picks.FirstOrDefault();
