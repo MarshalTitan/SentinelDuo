@@ -83,7 +83,9 @@ internal sealed partial class Feature
         var step = Math.Max(53, ImGui.GetFrameHeightWithSpacing() / c.Scale + 8);
         bool removing = forgetFriend == f.Id;
         var panel = c.At(0, top, c.Width, removing ? 227 : 243 + step);
-        panel.Card(f.Nickname, Icon.Shield, reserve: 180);
+        panel.Card(f.Nickname, Icon.Shield, reserve: removing ? 180 : 342);
+        if (!removing && panel.Button("activity-permissions", liveSettings ? "Basic fields" : "Party & live", c.Width - 333, 10, 148, 42, color: Mint))
+            liveSettings = !liveSettings;
         if (panel.Button("unlink", removing ? "Keep friend" : "Disconnect", c.Width - 175, 10, 156, 42, color: removing ? Ink : Danger))
             forgetFriend = removing ? Guid.Empty : f.Id;
         if (removing)
@@ -128,7 +130,8 @@ internal sealed partial class Feature
         }, 22, 186 + step, 19, c.Width - 44, f.Sending ? Mint : Gold);
         panel.Text("Relay  ·  " + f.Relay, 22, 217 + step, 16, c.Width - 44, Muted);
         top += panel.Height + 16;
-        Permissions(c, top, f);
+        if (liveSettings) LiveSettings(c, top, f);
+        else Permissions(c, top, f);
     }
 
     private void Permissions(Canvas c, float y, Friend f)
@@ -259,7 +262,9 @@ internal sealed partial class Feature
         var total = Profile.Friends.Count;
         rosterStart = Math.Clamp(rosterStart, 0, (total - 1) / RosterSize * RosterSize);
         bool wide = c.Width >= 790;
-        int height = wide ? 76 : 98;
+        var withParty = settings.Page == 0;
+        int baseHeight = wide ? 76 : 98;
+        int height = baseHeight + (withParty ? 86 : 0);
         var rows = Math.Min(total - rosterStart, RosterSize);
         var box = c.At(0, y, c.Width, 74 + rows * height);
         box.Card("Friends", Icon.Layers, reserve: 331);
@@ -285,12 +290,12 @@ internal sealed partial class Feature
             float top = 64 + i * height;
             if (active) box.Fill(10, top, c.Width - 20, height - 3, 0x16533f, 9, .62f);
             if (!active && i > 0) box.Line(22, top - 1, c.Width - 22, top - 1);
-            var color = !f.Online ? Muted : f.Received?.Mode == Availability.Available ? Mint : Gold;
+            var color = !f.Fresh(Now) ? Muted : f.Received?.Mode == Availability.Available ? Mint : Gold;
             var state = f.Comparison?.State;
             var job = state?.Job is { } j ? $"Lv. {j.Level}  {JobLabel?.Invoke(j) ?? game?.JobTitle(j) ?? "Unknown job"}" : "";
             var activity = state?.Activity?.ToString() ?? "";
             var label = job.Length > 0 && activity.Length > 0 ? job + "  ·  " + activity : job + activity;
-            var details = f.LastSync == 0 ? "Awaiting first sync" : (f.Online ? "Synced  " : "Last known  ") + Time(f.LastSync);
+            var details = f.LastSync == 0 ? "Awaiting first sync" : (f.Fresh(Now) ? "Synced  " : "Last known  ") + LiveActivity.Age(Now, f.LastSync);
             var left = wide ? c.Width * .28f : c.Width - 260;
             box.Dot(32, top + 22, 6, color);
             box.Text(f.Nickname, 52, top + 21, 21, left - 61, Ink, true);
@@ -298,8 +303,9 @@ internal sealed partial class Feature
             box.Text(label, wide ? left + 8 : 52, top + (wide ? 35 : 75), 18, wide ? c.Width - left - 310 : c.Width - 92, Silver);
             box.Text(f.Connection, c.Width - 284, top + 21, 18, 256, f.Failed ? Danger : Silver, align: 1);
             box.Text(details, c.Width - 284, top + 49, 16, 256, Muted, align: 1);
-            if (box.Hit("select" + f.Id, 10, top, c.Width - 20, height - 3) && !active)
+            if (box.Hit("select" + f.Id, 10, top, c.Width - 20, baseHeight - 3) && !active)
                 SelectFriend(f);
+            if (withParty) PartyButtons(box, top + baseHeight, f);
         }
         return y + box.Height + 16;
     }

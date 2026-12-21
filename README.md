@@ -26,7 +26,7 @@ In Dalamud Settings → Experimental → Custom Plugin Repositories, add [the Se
 4. Confirm that the right person connected. Anyone with the code can accept first. Each of you opens **Friends**, selects the other person and chooses fields independently. Try job and level first. A dash or Unknown can mean withheld, unavailable or not yet observed.
 5. Under **Together**, click a friend to use their shared readings on the dashboard, in **Collections** and in **Activities**. Select **Permissions** to change settings for that friend. Select **Friends → Snapshot view** to return to the saved manual partner. Accepting a manual snapshot also switches to that view.
 
-Up to 16 friendships are saved per character. A successful connection resumes after relogging, plugin reloads and network interruptions. Both players must be online together to receive live changes. Old readings are marked as last known when the peer goes offline. Sharing pauses in PvP and transitions. The **Synced** time is the last accepted update, which can predate the most recent network heartbeat.
+Up to 16 friendships are saved per character. A successful connection resumes after relogging, plugin reloads and network interruptions. Both players must be online together to receive live changes. Old readings are marked as last known when the peer goes offline. Sharing continues during PvP. At a zone transition, Duo withdraws location and other readings and sends a loading indication to friends with that permission. It samples again on arrival, including while the window is minimized or closed. **Synced** shows how old the last accepted update is. When a peer is offline or stale, the previous reading is marked **Last known**. A transport heartbeat alone does not make cached data current.
 
 If a saved friend keeps switching between **Offline** and **Reconnecting** when you share collections, update Duo on both computers to **0.2.0.1** or newer. Keep the friend and existing permissions. Choose **Available** on both sides, open `/sduo together` and check that **Last known** changes to **Synced**. With job sharing enabled, change jobs to check the other view. **Disconnect** removes your saved friendship.
 
@@ -43,6 +43,22 @@ If a saved friend keeps switching between **Offline** and **Reconnecting** when 
 Ready is a separate, temporary signal set on your own dashboard card. Enable **Ready status** for each recipient. The manual snapshot permissions remain separate. Wishlist IDs can reveal an interest in a collection even if you keep its completion history private. Gil and MGP each have their own switch. Weekly tomestones show the amount earned and the current cap.
 
 **Optional totals** require a second permission in the source plugin. In Goals, choose **Tracking → Share totals with Duo** to supply tracked, completed and pinned counts. In Reset, choose **Customize → Share counts with Duo** for daily and weekly counts. Enable the corresponding switch for each friend in Duo. Task names and private notes stay local. A disabled or unavailable provider leaves that field empty.
+
+### Live activity and party invitations in 0.3.0.1
+
+Update both players before enabling the new fields. Earlier Duo versions deliberately reject unrecognized message fields. If one partner needs to stay on an older release, leave the new switches off for that friendship. Existing connections, basic permissions and offline snapshots remain separate.
+
+- Under **Friends**, select a person and click **Party & live**. Each switch applies to this friend. HP, MP, CP, GP, death, combat, party size, queue time, content and PvP each use local readings. **Duty** reveals the duty name even if zone sharing is off. A location can also reveal the duty. **Job**, **Location**, **Activity**, gear and food remain under **Basic fields**. No opponent, party member or combat target is transmitted.
+- Duty titles and content types resolve on the receiving client from game data. Duty and queue times start at the first observation if Duo missed the start. The duty state and completion event determine progress, with no guessed percentage. Some instances have only a territory name. HP and party size can reveal life status or solo play even when the separate field is off.
+- For a single achievement, enter its row ID, check the title, choose **Use this achievement** and enable **Selected achievement**. To share a measured counter too, enable **Share counter** for that goal in Sentinel Goals. Enter 0 to clear. **Active plugin and progress** uses the first active supported Sentinel workflow. **Workflow time remaining** uses only reported estimates. No workflow labels or custom notes go over the connection.
+- Both friends must turn on **Hub availability and activity** before the selected live friend's availability and shared activity category can be read through local summary IPC. Disable either side to revoke. The Hub invite shortcut opens Duo. It cannot send a party invite.
+- Enable any local notification under **Party & live**. Your friend must share the corresponding category. A workflow notification requires a confirmed final count, a duty clear requires the game's completion signal and returning online does not replay old completion notifications.
+
+#### Party
+
+Save the desired native game's friend in **First Last@HomeWorld** format under **Party & live**. This is a local association, protected with Windows user encryption and separate for each character and friend. Clear the field and click **Remove** to forget it. Check the association before sending. If the client has no friend data yet, load the in-game friend list once.
+
+On **Together**, choose **Invite to Party** on that friend's card. Duo checks the party, availability, leadership, zone, combat, queue and invitation cooldown, then looks up the local friend and asks the game for a normal or cross-world invitation. **Invitation sent** means the native client submitted the request. The game can still decline. To ask instead, both players enable **Party invite requests** and one chooses **Request Party Invite**. This sends only a short-lived request signal. Your friend must click **Invite to Party**. No automatic acceptance or invitations.
 
 ### Sentinel Atlas
 
@@ -70,7 +86,7 @@ The plugin sends replacements on change, transmits differences between updates a
 4. For a quick first exchange, enable just **Job and level** on both sides. If you select a progression category, wait for **Collections** to finish reading. Use **Preview export**, check the fields and counts, then **Copy snapshot**. Send the encrypted text privately. The recipient copies it, chooses **Preview import**, reviews the scope and selects **Accept and save**. Repeat in reverse. Both players can use the same session key.
 5. Exchange another snapshot after a change. Each accepted snapshot replaces the previous one, so omitted categories return to unknown. The same sender must supply a newer timestamp. Check device clocks if a legitimate exchange fails.
 
-Manual snapshots require no network connection. Duo does not send chat, trigger gameplay actions or continuously read the clipboard. Live friendship grants work independently of the manual export selection. A third party with the key can read and create messages. Verify the intended partner outside the plugin.
+Manual snapshots require no network connection. Duo does not send chat or continuously read the clipboard. Only your local invite button can send a party invitation. Live friendship grants work independently of the manual export selection. A third party with the key can read and create messages. Verify the intended partner outside the plugin.
 
 **Forget key** clears Duo's in-memory secret and pending previews. Logout and unload clear them too. For a later session, create and exchange a fresh key. **Forget snapshot → Forget partner** deletes the saved partner snapshot, rotates your anonymous sender ID and resets outgoing permissions and the optional summary. It preserves your own lists and history. Ask your partner to disconnect too. Neither player can remotely erase saved copies or clipboard history.
 
@@ -86,7 +102,7 @@ Manual snapshots require no network connection. Duo does not send chat, trigger 
 - Recommendations rank mutual interests, missing targets and wishes. Group routes cover selected Extreme mounts, spells, fishing and sightseeing. **Available to farm now** requires both ready, both interested and both missing a mapped Extreme mount or a supported fish in its forecast window. Check actual access, party size, unlocks, prerequisites, bait and travel before starting. No duty, weather or loot outcome is guaranteed.
 - The eight fish forecasts cover Lancetfish, Iron Oxydoras, Gharlichthys, Cinder Surprise, Purse of Riches, Sidereal Whale, Skyfrond and Triple Threat. Source data comes from [FFXIV Fish Tracker](https://ff14fish.carbuncleplushy.com/) under the [included license](LICENSE-FishTracker.txt). Extreme sources come from [FFXIV Collect](https://ffxivcollect.com/) via Sentinel Hub's checked-in acquisition data. No live lookups are required.
 - Activity counters are manual. History retains the latest 100 entries, with seven-day bars derived from those entries. Lifetime counters survive history truncation. Ready notifications occur on accepting a newly ready snapshot. Wishlist notifications compare known missing and newly owned records during refresh, manual relic entry or partner import. Enable both under **Snapshots → On this device**.
-- The optional Hub summary is private by default and stays private while a live friend is selected. If enabled, any local plugin can query `Sentinel.SentinelDuo.Summary.v1` for the partner availability and suggested activity category. It excludes names, item IDs, location and keys.
+- The optional Hub summary is private by default. Live friend and snapshot permissions are independent. If enabled, any local plugin can query `Sentinel.SentinelDuo.Summary.v1` for the partner availability and suggested activity category. It excludes names, item IDs, location and keys.
 
 ## Build and test
 
@@ -96,6 +112,7 @@ Use .NET 10 and Dalamud API 15 development libraries. Supply the pinned Sentinel
 
 - Connect two players, grant one field and compare both views. Withdraw the field and confirm it disappears. Verify that Busy still shares and Unavailable withdraws your readings. Go Offline, return to Available, change zones and sign in again.
 - Connect a second friend with different permissions and verify that neither receives the other's readings. Switch characters, return, disable each optional provider and test a relay restart. Remove the first friend and verify everyone else stays connected.
+- With two current clients, enable distinct permission sets, queue, enter PvP, switch territories with Duo closed and compare the location and age after loading. Confirm no other players appear. Test a normal and cross-world invite, already joined, party full, non-leader, duplicate click, request expiration, missing friend data and switching characters. Verify a withdrawn permission disappears and Hub's summary is private on either opt-out.
 - Check the legacy snapshot workflow separately.
 
 - Compare job, zone, gear, food, bag space and weekly totals against the game. Change job and zone, then check again.

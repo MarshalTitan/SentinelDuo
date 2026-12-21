@@ -49,7 +49,7 @@ internal sealed partial class Feature : IDisposable
 
     public Feature(Settings settings, Action save, IDalamudPluginInterface? pi, IFramework? framework, IClientState? client,
         IPlayerState? player, IObjectTable? objects, IGameInventory? inventory, IDataManager? data, IUnlockState? unlock,
-        ICondition? condition, INotificationManager? notifications)
+        ICondition? condition, INotificationManager? notifications, IDutyState? duty = null, IPartyList? party = null)
     {
         this.settings = settings;
         this.save = save;
@@ -69,7 +69,14 @@ internal sealed partial class Feature : IDisposable
         {
             game = new(client, player, objects, inventory, data, unlock, condition);
             client.Logout += Logout;
-            client.EnterPvP += Suspend;
+            client.TerritoryChanged += TerritoryChanged;
+            this.duty = duty;
+            this.party = party;
+            if (duty != null)
+            {
+                duty.DutyStarted += OnStarted;
+                duty.DutyCompleted += OnCompleted;
+            }
             unlock.Unlock += Unlocked;
             if (framework != null) framework.Update += Background;
         }
@@ -83,7 +90,12 @@ internal sealed partial class Feature : IDisposable
         if (client != null)
         {
             client.Logout -= Logout;
-            client.EnterPvP -= Suspend;
+            client.TerritoryChanged -= TerritoryChanged;
+            if (duty != null)
+            {
+                duty.DutyStarted -= OnStarted;
+                duty.DutyCompleted -= OnCompleted;
+            }
         }
         if (framework != null) framework.Update -= Background;
         if (unlocks != null) unlocks.Unlock -= Unlocked;
@@ -95,6 +107,9 @@ internal sealed partial class Feature : IDisposable
     private void Reset()
     {
         CloseFriends();
+        timing.Reset();
+        loading = liveSettings = false;
+        nextPartyInvite = 0;
         connected = false;
         character = 0;
         summary = "Open Duo to check availability";
@@ -139,8 +154,19 @@ internal sealed partial class Feature : IDisposable
 
     public void ExtraDraw() { }
 
-    public string Summary() => Now <= Interlocked.Read(ref summaryExpires)
-        ? summary : "Open Duo for a fresh comparison";
+    public string Summary()
+    {
+        if (Selected is not { } friend)
+            return Now <= Interlocked.Read(ref summaryExpires) ? summary : "Open Duo for a fresh comparison";
+        if (framework?.IsInFrameworkUpdateThread != true || !connected || suspended || loading ||
+            character == 0 || player?.ContentId != character || game?.Available != true ||
+            !friend.LiveSummary(Now) || friend.Channel?.IsCurrent(friend.LiveRevision) != true)
+            return "Duo summary is private";
+        var data = friend.Received!;
+        var activity = data.Live?.PvP == true ? "PvP" : data.Live?.Duty is > 0 ? "Duty" :
+            data.State?.Activity?.ToString() ?? "Activity private";
+        return $"Partner  ·  {data.Mode}  ·  {activity}";
+    }
 
     private void Navigate(int page)
     {
@@ -264,7 +290,7 @@ internal sealed partial class Feature : IDisposable
         var peer = Peer;
         var local = Selected;
         var ready = local == null || local.Mode == Availability.Available &&
-            local.Online && local.Received?.Mode == Availability.Available;
+            local.Fresh(plannedAt) && local.Received?.Mode == Availability.Available;
         board = new(Profile, ready ? status : null, Rows.Values, plannedAt, peer);
         summary = local != null || !Profile.HubSummary ? "Duo summary is private" :
             peer == null ? "No partner snapshot" :

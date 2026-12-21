@@ -24,6 +24,15 @@ public sealed class Friend
     public bool Mgp { get; set; }
     public bool Atlas { get; set; }
 
+    public HashSet<LiveField> Live { get; set; } = [];
+    public HashSet<FriendAlert> Notify { get; set; } = [];
+    public uint AchievementId { get; set; }
+    public string PartyBinding { get; set; } = "";
+
+    internal uint? PendingAchievement;
+    internal string Target = "", Input = "", PartyNote = "";
+    internal long RequestSent, LastRequest, NextInvite;
+    internal SharedData? BeforeLoad;
     internal long LiveRevision;
 
     internal PeerChannel? Channel;
@@ -35,7 +44,12 @@ public sealed class Friend
     internal bool Sending => Mode is Availability.Available or Availability.Busy;
     internal string Connection => Mode == Availability.Offline ? "You are offline" : Failed ? "Pair again" :
         Channel?.Status ?? (Online ? "Online" : "Offline");
-    internal string Display => Online ? Received?.Mode.ToString() ?? "Connecting" :
+    internal bool Fresh(long now) => Online && (Received?.Live?.Fresh(now) ?? now - LastSync is >= 0 and <= 120);
+    internal bool LiveSummary(long now) => Sending && Live.Contains(LiveField.Hub) && Fresh(now) &&
+        Received is { Mode: Availability.Available or Availability.Busy, Live: { Hub: true, Loading: not true } };
+    internal string Display => Online ? !Fresh(DateTimeOffset.UtcNow.ToUnixTimeSeconds()) ? "Last known" :
+        Received?.Live?.Loading == true ? "Loading" : Received?.Mode.ToString() ?? "Connecting" :
+        Channel?.Status == "Reconnecting" ? "Reconnecting" :
         Channel?.Online == true ? "Syncing" : Channel?.Status is "Reconnecting" or "Connecting" ? "Connecting" : "Offline";
 
     internal void Close(bool revoke)
@@ -45,6 +59,10 @@ public sealed class Friend
         Restoring = null;
         Received = null;
         Comparison = null;
+        RequestSent = LastRequest = NextInvite = 0;
+        PendingAchievement = null;
+        Target = Input = PartyNote = "";
+        BeforeLoad = null;
         Online = Failed = false;
         LiveRevision = 0;
         if (revoke)
@@ -52,6 +70,10 @@ public sealed class Friend
             Credential = LastEncrypted = "";
             LastSync = 0;
             Fields.Clear();
+            Live.Clear();
+            Notify.Clear();
+            AchievementId = 0;
+            PartyBinding = "";
             Groups.Clear();
             Gil = Mgp = Goals = Resets = Atlas = false;
             Mode = Availability.Offline;
@@ -101,7 +123,7 @@ internal sealed record SharedData(Availability Mode, Readings? State = null,
     uint? Gil = null, uint? Mgp = null, GoalCounts? Goals = null, ResetCounts? Resets = null,
     int[]? Wishes = null, Plan[]? Plans = null, int[]? Mounts = null, int[]? Minions = null,
     int[]? Achievements = null, int[]? Fashion = null, int[]? Spells = null, int[]? Fishing = null,
-    int[]? BigFish = null, int[]? Relics = null, int[]? Sightseeing = null, long? AtlasAt = null)
+    int[]? BigFish = null, int[]? Relics = null, int[]? Sightseeing = null, long? AtlasAt = null, LiveActivity? Live = null)
 {
     internal static readonly SharedData Paused = new(Availability.Unavailable);
     private static readonly JsonSerializerOptions Options = new()
@@ -112,9 +134,11 @@ internal sealed record SharedData(Availability Mode, Readings? State = null,
         AllowDuplicateProperties = false
     };
 
-    internal SharedData For(Friend friend, long collected = 0)
+    internal SharedData For(Friend friend, long collected = 0, long now = 0, ProgressUpdate? goal = null)
     {
         if (!friend.Sending) return Paused;
+        var filtered = Live?.For(friend, now, goal);
+        if (Live?.Loading == true) return new(friend.Mode, Live: filtered);
         var state = State?.Select(friend.Fields);
         if (state != null && (friend.Mode == Availability.Busy || state.Presence != Presence.Ready)) state = state with { Presence = null };
         return new(friend.Mode, state == new Readings() ? null : state,
@@ -130,12 +154,13 @@ internal sealed record SharedData(Availability Mode, Readings? State = null,
             friend.Groups.Contains(Group.BigFish) ? BigFish : null,
             friend.Groups.Contains(Group.Relics) ? Relics : null,
             friend.Groups.Contains(Group.Sightseeing) ? Sightseeing : null,
-            friend.Atlas && collected > 0 && friend.Groups.Any(AtlasLink.Supports) ? collected : null);
+            friend.Atlas && collected > 0 && friend.Groups.Any(AtlasLink.Supports) ? collected : null, filtered);
     }
 
     internal bool FewerFieldsThan(SharedData old)
     {
-        if (Mode == Availability.Unavailable && old.Mode != Mode) return true;
+        if (Mode == Availability.Unavailable && old.Mode != Mode || old.Live != null && Live == null ||
+            Live?.Reduced(old.Live) == true) return true;
         bool Dropped(object? before, object? after) => before != null && after == null;
         if (Dropped(old.AtlasAt, AtlasAt) || Dropped(old.Gil, Gil) || Dropped(old.Mgp, Mgp) || Dropped(old.Goals, Goals) || Dropped(old.Resets, Resets) ||
             Dropped(old.Wishes, Wishes) || Dropped(old.Plans, Plans) || Dropped(old.State?.Job, State?.Job) ||
@@ -168,6 +193,7 @@ internal sealed record SharedData(Availability Mode, Readings? State = null,
     internal Snapshot? View(Guid id, long now)
     {
         if (Mode == Availability.Unavailable) return Equals(Paused) ? new(id, now, new(), [], null, null) : null;
+        if (Live?.Valid(now) == false || Live?.Loading == true && this != new SharedData(Mode, Live: Live)) return null;
         if (Mode is not Availability.Available and not Availability.Busy || Gil > 999_999_999 || Mgp > 9_999_999 ||
             Goals is { Valid: false } || Resets is { Valid: false } ||
             Mode == Availability.Busy && State?.Presence != null) return null;

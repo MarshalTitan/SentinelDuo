@@ -55,7 +55,10 @@ internal sealed class PeerChannel
         lock (gate)
         {
             if (stopped || Equals(sent, allowed)) return;
-            bool lostProvider = (sent?.AtlasAt != null && allowed.AtlasAt == null) ||
+            bool lostProvider = (sent?.Live?.Workflow != null && allowed.Live?.Workflow == null) ||
+                (sent?.Live?.Estimate != null && allowed.Live?.Estimate == null) ||
+                (sent?.Live?.Achievement?.Current != null && allowed.Live?.Achievement?.Current == null) ||
+                (sent?.AtlasAt != null && allowed.AtlasAt == null) ||
                 (sent?.Goals != null && allowed.Goals == null) ||
                 (sent?.Resets != null && allowed.Resets == null);
             revision++;

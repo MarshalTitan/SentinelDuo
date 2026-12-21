@@ -34,6 +34,7 @@ internal sealed partial class Feature
         rosterStart = Math.Max(0, Profile.Friends.FindIndex(f => f.Id == Profile.SelectedFriend)) / RosterSize * RosterSize;
         foreach (var f in Profile.Friends)
         {
+            RestoreBinding(f);
             if (f.LastEncrypted.Length > 0 && f.LastSync > 0 && f.LastSync <= Now + 60)
                 f.Restoring = PeerChannel.Restore(localKey, f.Id, f.LastEncrypted, f.LastSync);
             if (f.Mode != Availability.Offline) Resume(f);
@@ -87,6 +88,8 @@ internal sealed partial class Feature
         var channel = f.Channel;
         channel?.Close(false);
         f.Channel = null;
+        f.BeforeLoad = null;
+        f.RequestSent = 0;
         f.Online = false;
         f.LiveRevision = 0;
         if (channel?.Revoked != true) return true;
@@ -113,6 +116,12 @@ internal sealed partial class Feature
             // This must run even after deleting the final contact or signing out.
             RetrySave(clock);
             if (game == null || player == null) return;
+            if (game.Transition && character != 0 && (player.ContentId == 0 || player.ContentId == character))
+            {
+                Loading(clock);
+                return;
+            }
+            if (loading) { loading = false; RefreshLive(); }
             if (!game.Available) { Suspend(); return; }
             if (character != player.ContentId && !settings.Profiles.Values.Any(p => p.Friends.Count > 0))
             {
@@ -154,8 +163,13 @@ internal sealed partial class Feature
                 shared = SharedData.Collections(shared, []);
             ReadExtras();
             foreach (var f in Profile.Friends)
-                f.Channel?.Send(shared.For(f, Collected));
+                f.Channel?.Send(shared.For(f, Collected, Now, ReadGoal(f)));
         }
+        PollReceipts();
+    }
+
+    private void PollReceipts()
+    {
         for (int i = Profile.Friends.Count - 1; i >= 0; --i)
         {
             var f = Profile.Friends[i];
@@ -173,10 +187,11 @@ internal sealed partial class Feature
                 if (Selected == f) Rebuild();
                 continue;
             }
-            if (channel.Read(Now) is { } frame) Receive(f, frame, false);
+            if (channel.Read(Now) is { } frame && channel.IsCurrent(frame.Revision)) Receive(f, frame, false);
             if (!channel.Online && f.Online)
             {
                 f.Online = false;
+                f.BeforeLoad = null;
                 if (Selected == f) Rebuild();
             }
         }
@@ -207,7 +222,7 @@ internal sealed partial class Feature
             Profile.Friends.Exists(f => f.Sending && f.Mgp));
         shared = shared with
         {
-            State = observation, Gil = currency.Gil, Mgp = currency.Mgp,
+            State = observation, Gil = currency.Gil, Mgp = currency.Mgp, Live = ReadLive(Now),
             Goals = Profile.Friends.Exists(f => f.Sending && f.Goals)
                 ? CompanionTotals.Goals(ReadLocal("Sentinel.SentinelGoals.Duo.v1")) : null,
             Resets = Profile.Friends.Exists(f => f.Sending && f.Resets)
@@ -226,6 +241,7 @@ internal sealed partial class Feature
             !old.Progress.AsSpan().SequenceEqual(packet.View.Progress) ||
             !old.Wishes.AsSpan().SequenceEqual(packet.View.Wishes) ||
             !old.Plans.AsSpan().SequenceEqual(packet.View.Plans);
+        if (online) LiveAlerts(f, packet.Data);
         f.Restoring = null;
         f.Received = packet.Data;
         f.Comparison = packet.View;
@@ -288,6 +304,8 @@ internal sealed partial class Feature
     internal void ApplyPrivacy(Friend f)
     {
         if (!Profile.Friends.Contains(f)) return;
+        f.RequestSent = 0;
+        f.BeforeLoad = null;
         if (f.Mode == Availability.Offline)
         {
             if (!Detach(f)) return;

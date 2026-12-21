@@ -7,10 +7,10 @@ using FishState = FFXIVClientStructs.FFXIV.Client.Game.UI.PlayerState;
 
 namespace SentinelDuo;
 
-internal sealed class Observations(IClientState client, IPlayerState player, IObjectTable objects, IGameInventory inventory,
+internal sealed partial class Observations(IClientState client, IPlayerState player, IObjectTable objects, IGameInventory inventory,
     IDataManager data, IUnlockState unlock, ICondition condition)
 {
-    internal bool Available => player.IsLoaded && player.ContentId != 0 && client.IsLoggedIn && !client.IsPvP &&
+    internal bool Available => player.IsLoaded && player.ContentId != 0 && client.IsLoggedIn && !condition[ConditionFlag.DutyRecorderPlayback] &&
         !condition[ConditionFlag.BetweenAreas] && !condition[ConditionFlag.BetweenAreas51] && objects.LocalPlayer != null;
 
     internal Readings Read(Presence? status)
@@ -46,7 +46,9 @@ internal sealed class Observations(IClientState client, IPlayerState player, IOb
             condition[ConditionFlag.Gathering] ? Activity.Gathering :
             condition[ConditionFlag.BoundByDuty] || condition[ConditionFlag.BoundByDuty56] ||
             condition[ConditionFlag.BoundByDuty95] ? Activity.Duty : Activity.Exploring;
-        return new(new(player.ClassJob.RowId, player.Level), new(player.CurrentWorld.RowId, client.TerritoryType),
+        Job? job = player.ClassJob.RowId > 0 && player.Level > 0 ? new(player.ClassJob.RowId, player.Level) : null;
+        Place? place = player.CurrentWorld.RowId > 0 && client.TerritoryType > 0 ? new(player.CurrentWorld.RowId, client.TerritoryType) : null;
+        return new(job, place,
             activity, worst, food, capacity > 0 ? new(free, capacity) : null, Weekly(), status);
     }
 
@@ -85,7 +87,9 @@ internal sealed class Observations(IClientState client, IPlayerState player, IOb
     internal string Location(Place place)
     {
         var world = data.GetExcelSheet<World>().GetRowOrDefault(place.World)?.Name.ToString();
-        var zone = data.GetExcelSheet<TerritoryType>().GetRowOrDefault(place.Territory)?.PlaceName.ValueNullable?.Name.ToString();
+        var territory = data.GetExcelSheet<TerritoryType>().GetRowOrDefault(place.Territory);
+        var zone = territory?.PlaceName.ValueNullable?.Name.ToString();
+        if (territory?.ContentFinderCondition.RowId is > 0 and var id) zone = DutyName(id) ?? zone;
         return $"{world ?? "Unknown world"}  ·  {zone ?? "Unknown area"}";
     }
 

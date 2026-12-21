@@ -16,8 +16,8 @@ internal sealed partial class Feature
         {
             var card = c.At(0, 10, c.Width, 176);
             card.Card("Sentinel Duo", Icon.Layers);
-            card.Text("Sign in and leave PvP to use your private dashboard.", 24, 102, 23, c.Width - 48);
-            card.Text("Live sharing pauses in PvP and during transitions.", 24, 143, 20, c.Width - 48, Muted);
+            card.Text("Waiting for the current character.", 24, 102, 23, c.Width - 48);
+            card.Text("Live activity resumes after loading.", 24, 143, 20, c.Width - 48, Muted);
             c.At(0, 0, c.Width, 204).Finish();
             return;
         }
@@ -58,7 +58,7 @@ internal sealed partial class Feature
         peer = Peer;
         var friend = Selected;
         var waiting = friend != null && peer == null;
-        var offline = friend != null && !friend.Online;
+        var offline = friend != null && !friend.Fresh(Now);
         var hero = c.At(0, top, c.Width, 160);
         hero.Fill(0, 0, hero.Width, hero.Height, Panel, 13, 1, true);
         hero.Fade(SentinelCore.UI.Appearance.Resolve(settings.Theme) == 1 ? 0x1b3866u : 0x14533eu, hero.Width * .87f, hero.Height, .92f, false);
@@ -96,6 +96,7 @@ internal sealed partial class Feature
         PlayerCard(c.At(0, start, w, height), State, Sampled, true);
         PlayerCard(c.At(wide ? w + 18 : 0, wide ? start : start + 18 + height, w, height), peer?.State, peer?.At ?? 0, false);
         var y = (wide ? start + height : start + 18 + height * 2) + 18;
+        if (friend?.Received?.Live is { Loading: not true } details) y = LiveCard(c, details, y, offline);
         if (friend?.Received is { } data && (data.Goals != null || data.Resets != null || data.Gil != null || data.Mgp != null))
             y = ExtraReadings(c, data, y, offline);
         var links = c.At(0, y, c.Width, 100);
@@ -133,7 +134,7 @@ internal sealed partial class Feature
             if (c.Button("exchange", friend == null ? "Import snapshot" : "Manage friend", c.Width / 2 - 114, 301, 228, 48, Icon.Plug, Mint)) Navigate(friend == null ? 4 : 5);
             return;
         }
-        var stale = friend != null ? !friend.Online : !self && Profile.Partner?.Fresh(Now) != true;
+        var stale = friend != null ? !friend.Fresh(Now) : !self && Profile.Partner?.Fresh(Now) != true;
         var flag = state.Presence;
         c.Pill(friend?.Display ?? (stale ? "Stale" : flag?.ToString() ?? (self ? "Set status" : "Unknown")), c.Width - 167, 11, 148, 39,
             stale || flag == Presence.Busy || friend?.Received?.Mode == Availability.Busy ? Gold : flag == null && friend == null ? Muted : Mint);
@@ -155,7 +156,7 @@ internal sealed partial class Feature
         Row(Icon.Calendar, "Weekly tomes", 327, Value(state.Weekly), Ratio(state.Weekly), Mint);
         c.Line(21, 349, c.Width - 21, 349);
         c.Icon(Icon.Clock, 34, 374, 21, Muted);
-        c.Text((self ? "Updated  " : friend == null ? "Snapshot  " : stale ? "Last known  " : "Synced  ") + Time(at), 58, 374, 17, c.Width - 78, stale ? Gold : Muted);
+        c.Text((self ? "Updated  " : friend == null ? "Snapshot  " : stale ? "Last known  " : "Synced  ") + (friend == null ? Time(at) : LiveActivity.Age(Now, at)), 58, 374, 17, c.Width - 78, stale ? Gold : Muted);
 
         static string? Value(Gauge? g) => g == null ? null : $"{g.Amount} / {g.Max}";
         static float? Ratio(Gauge? g) => g == null ? null : (float)g.Amount / g.Max;

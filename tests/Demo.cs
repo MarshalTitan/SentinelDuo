@@ -63,7 +63,9 @@ internal static class Demo
         var current = new SharedData(Availability.Available, sample.State, Goals: new(9, 3, 5),
             Resets: new(4, 15, 3, 7), Wishes: sample.Wishes, Plans: sample.Plans,
             Mounts: sample.Progress.Where(i => Entry.GroupOf(Math.Abs(i)) == Group.Mounts).ToArray(),
-            BigFish: sample.Progress.Where(i => Entry.GroupOf(Math.Abs(i)) == Group.BigFish).ToArray());
+            BigFish: sample.Progress.Where(i => Entry.GroupOf(Math.Abs(i)) == Group.BigFish).ToArray(),
+            Live: new LiveActivity(now - 3, false, true, 23, true, 61, Combat: true, HP: new(800, 1000),
+                Party: 3, Workflow: new(Work.Hunts, WorkPhase.Running, 44), Achievement: new(200, false, 1, 5)));
         Set(primary, current, 3);
         Set(second, new SharedData(Availability.Busy, new(new(31, 100), Activity: Activity.Duty)), 41);
         Set(third, new SharedData(Availability.Available, new(Activity: Activity.Fishing)), 3793);
