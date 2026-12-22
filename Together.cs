@@ -12,7 +12,24 @@ public sealed class TeamSettings
     public List<TeamRun> Sessions { get; set; } = [];
     internal long ReadyUntil, Answer, LastProposal, Started;
     internal int StartedActivity;
-    internal int Done;
+    public int Done { get; set; }
+    public long DailyUntil { get; set; }
+    public long WeeklyUntil { get; set; }
+    internal void Roll(long now)
+    {
+        Done &= TogetherRules.Checks | (1<<10) | (1<<11);
+        if(now>=DailyUntil || DailyUntil>now+86400)Done&=~(1<<10);
+        if(now>=WeeklyUntil || WeeklyUntil>now+7*86400)Done&=~(1<<11);
+    }
+    internal void Tick(int id,long now)
+    {
+        if(id is <1 or >11)return;
+        Roll(now);
+        Done^=1<<id;
+        // Unix epoch starts on a Thursday. The first Tuesday boundary was five days later.
+        if(id==10)DailyUntil=now-(now-15*3600)%86400+86400;
+        if(id==11)WeeklyUntil=now-(now-5*86400-8*3600)%(7*86400)+7*86400;
+    }
     internal bool Accepted, Together;
     internal Proposal? Offer;
     internal long? Ready(long now) => ReadyUntil > now ? ReadyUntil : null;
@@ -20,7 +37,7 @@ public sealed class TeamSettings
     {
         ReadyUntil = Answer = LastProposal = Started = 0;
         Accepted = Together = false;
-        StartedActivity = Done = 0;
+        StartedActivity = 0;
         Offer = null;
     }
 
@@ -36,6 +53,7 @@ public sealed class TeamSettings
     internal TeamPacket? Share(Friend friend, long now, int[]? wishes, FarmFact? farm)
     {
         if (!friend.Sending || Grants.Count == 0 || now <= 0) return null;
+        Roll(now);
         bool Yes(TeamGrant g) => Grants.Contains(g);
         bool invite = Yes(TeamGrant.Invitations);
         var checklist = Done & TogetherRules.Checks;
@@ -113,7 +131,7 @@ internal static class TogetherRules
     {
         var observed=mine.Sessions.Where(s=>s.Activity==id && s.Seconds is >0 and <=86400)
             .Take(8).Select(s=>s.Seconds).Order().ToArray();
-        return observed.Length>0 ? (int)Math.Ceiling(observed[observed.Length/2]/60d) :
+        return observed.Length>0 ? (int)Math.Ceiling((observed[(observed.Length-1)/2]+observed[observed.Length/2])/120d) :
             (Plan)id switch { Plan.Trials=>15, Plan.Maps=>30, Plan.Deep=>45, Plan.Variant=>25, _=>20 };
     }
     internal static long? NextWindow(uint fish,long now)

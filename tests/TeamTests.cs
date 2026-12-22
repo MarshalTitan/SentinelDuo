@@ -5,6 +5,14 @@ internal static class TeamTests
     internal static void Run(Action<bool,string> check)
     {
         const long now=1800000000;
+        var ticks=new TeamSettings();
+        long tue=new DateTimeOffset(2026,12,22,8,0,0,TimeSpan.Zero).ToUnixTimeSeconds();
+        ticks.Tick(1,tue-1);ticks.Tick(10,tue-1);ticks.Tick(11,tue-1);
+        ticks.Reset();
+        ticks=System.Text.Json.JsonSerializer.Deserialize<TeamSettings>(System.Text.Json.JsonSerializer.Serialize(ticks))!;
+        check(ticks.Done==3074,"Checks persist without transient requests");
+        ticks.Roll(tue);check(ticks.Done==1026,"Weekly boundary at Tuesday 08 UTC");
+        ticks.Roll(tue+7*3600);check(ticks.Done==2,"Daily boundary at 15 UTC");
         var f=new Friend();
         var mine=f.Planner;
         int key=Entry.KeyFor(Group.Mounts,31);

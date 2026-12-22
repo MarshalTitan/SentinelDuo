@@ -133,3 +133,9 @@ Use .NET 10 and Dalamud API 15 development libraries. Supply the pinned Sentinel
 - Mark the same wishlist target and interests. Exchange ready snapshots, check the recommendation and allow readiness to expire. Compare all filters with known owned and missing entries.
 - Record a relic, refresh after a verified unlock, check alerts, log and undo a run, then reload and change characters. Check separation of profiles and removal of the session key.
 - Test Hub with the summary disabled and enabled. Disconnect and verify that the partner vanishes. Check both themes, window scaling and restore with Hub unloaded.
+
+## Display preferences · 0.4.0.1
+
+Hub can back up and preview the local built-in theme, opacity, text size, compact navigation and reduced motion. A restore only applies these five preferences. Hub overrides still take precedence. Sharing options, identity, credentials, personal data and history stay outside these exports.
+
+Per-friend checklist marks now survive a reconnect. The generic Daily check clears at 15:00 UTC and the Weekly check at 08:00 UTC on Tuesday. Individual special deadlines may differ. Invitations and readiness remain temporary.

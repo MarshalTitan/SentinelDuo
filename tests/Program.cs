@@ -10,6 +10,20 @@ void Check(bool ok, string reason)
     checks++;
 }
 
+{
+    var prefsToTest=new Settings{Theme=4,Opacity=.75f};
+    prefsToTest.Design.TextScale=1.12f;
+    prefsToTest.Design.ReducedMotion=true;
+    var portable=DisplayBackup.Capture(prefsToTest);
+    prefsToTest.Theme=1; prefsToTest.Design.TextScale=1;
+    Check(DisplayBackup.Restore(prefsToTest,portable,false) && prefsToTest.Theme==1 &&
+        DisplayBackup.Restore(prefsToTest,portable,true) && prefsToTest.Theme==4 &&
+        prefsToTest.Design.TextScale==1.12f && prefsToTest.Design.ReducedMotion,"Safe preview and display restore");
+    Check(!DisplayBackup.Restore(prefsToTest,portable.Replace("0.75","2.6"),true) &&
+        !DisplayBackup.Restore(prefsToTest,portable.Replace("Opacity","Webhook"),true) &&
+        !DisplayBackup.Restore(prefsToTest,"{}",true) && !portable.Contains("Profiles") &&
+        !portable.Contains("Characters") && prefsToTest.Opacity==.75f,"No personal data, partial or unsafe input");
+}
 TeamTests.Run(Check);
 long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 Entry item = new(Group.Mounts, 31, "Enbarr", false);

@@ -31,7 +31,13 @@ internal sealed partial class Feature
     {
         try
         {
-            planning=new PlanningPort(pi,"SentinelDuo",Offers);
+            planning=new PlanningPort(pi,"SentinelDuo",Offers,
+                snapshot:()=>framework?.IsInFrameworkUpdateThread==true ? DisplayBackup.Capture(settings) : "",
+                restore:(json,apply)=>{
+                    if(framework?.IsInFrameworkUpdateThread!=true || !DisplayBackup.Restore(settings,json,apply))return false;
+                    if(apply)SaveFriends();
+                    return true;
+                });
             forScheduler=pi.GetIpcProvider<string>("Sentinel.SentinelDuo.Plan.v1");
             forScheduler.RegisterFunc(CalendarPlan);
             forFarms=pi.GetIpcProvider<string>("Sentinel.SentinelDuo.PartnerFarm.v1");
@@ -122,10 +128,13 @@ internal sealed partial class Feature
         if (Selected is not {} f)
         {
             Line("Select a live friend on Together first.");
+            if(c.Button("issue","Report Issue",4,y,220,40) && ipc!=null)PlanningPort.Report(ipc,"SentinelDuo");
+            y+=56;
             c.At(0,0,c.Width,y+30).Finish();
             return;
         }
         var mine=f.Planner;
+        mine.Roll(Now);
         var other=Latest(f);
         int available=Math.Min(mine.Minutes,other?.Minutes??720);
         bool has(TeamGrant g)=>mine.Grants.Contains(g);
@@ -172,6 +181,7 @@ internal sealed partial class Feature
         else Line("Both friends must enable proposals to exchange invitations.");
         Header("Activity checklist");
         Line("Times use recent timers or estimated starter lengths. Click a row to mark done.");
+        Line("Daily checks reset at 15:00 UTC. Weekly checks reset Tuesday at 08:00 UTC.");
         var joint=other!=null ? board.Common : new HashSet<Plan>();
         foreach(int id in Enumerable.Range(1,11).OrderByDescending(i=>joint.Contains((Plan)i)))
         {
@@ -182,7 +192,7 @@ internal sealed partial class Feature
             var fit=length<=available;
             var done=(mine.Done&mask)!=0;
             if (c.Button("done"+id,(done?"✓  ":"")+label,4,y,c.Width-158,39,color:done?Mint:Ink))
-            {mine.Done^=mask;Save();}
+            {mine.Tick(id,Now);Save();}
             if (id<=9 && has(TeamGrant.Invitations) && other?.Invites==true && Now-mine.LastProposal>=10 &&
                 c.Button("invite"+id,"Propose",c.Width-142,y,136,39,color:Mint))
             {mine.Offer=new(id,Now);mine.LastProposal=Now;mine.Answer=0; Save();}
