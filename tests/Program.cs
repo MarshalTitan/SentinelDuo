@@ -10,6 +10,7 @@ void Check(bool ok, string reason)
     checks++;
 }
 
+TeamTests.Run(Check);
 long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 Entry item = new(Group.Mounts, 31, "Enbarr", false);
 Entry caught = new(Group.BigFish, 33244, "Lancetfish", true);

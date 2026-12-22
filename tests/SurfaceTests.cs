@@ -25,7 +25,7 @@ internal static class SurfaceTests
             using var mine = Exchange.New();
             using var theirs = Exchange.New();
             foreach (var (width, height, scale) in new[] { (1920, 1080, 1f), (2560, 1440, 1.25f), (3840, 2160, 2f) })
-            foreach (var theme in new[] { 2, 1, 3, 4, 2 })
+            foreach (var theme in new[] { 0, 1, 2, 3, 4, 5 })
             foreach (var size in new[] { .85f, 1f, 1.35f })
             {
                 io.DisplaySize = new Vector2(width, height);
@@ -55,6 +55,12 @@ internal static class SurfaceTests
                     count++;
                 }
                 options.Minimized = false;
+                feature.Command("planner");
+                ImGui.NewFrame();
+                panel.Draw();
+                ImGui.Render();
+                if (ImGui.GetDrawData().TotalVtxCount < 100) throw new Exception("Empty planner window");
+                count++;
                 feature.Command("party");
                 ImGui.NewFrame();
                 panel.Draw();

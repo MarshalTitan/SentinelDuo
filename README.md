@@ -1,5 +1,17 @@
 # Sentinel Duo
 
+## Together Planner · 0.4.0.0
+
+Update both players before using the new switches. Older clients reject unknown fields. Select one live friend in **Together**, open **Together Planner** or use `/sduo planner`. Scroll to the sharing controls. Each category starts off and applies only to that friendship. Permissions for snapshots, collection ownership and live fields are unchanged. Turning off a grant replaces the live update. Other players may already have seen it.
+
+Choose how many minutes you have. Check activity preferences in Activities. Both players can propose a session, explicitly answer, indicate readiness or log their own timed sessions. Answers expire with the invitation after 15 minutes. No remote action can send input, start a timer, queue anyone or accept a party invitation. Estimates use the median of up to eight recent timers or suggested starter lengths. A checklist tick is a personal report. Shared milestones mean both people recorded the same category. They cannot prove both were in the same duty.
+
+- Select objectives through the wishlist. Each type of target has its own permission, independent from sharing ownership. Achievement sharing includes up to 24 Goals roadmap IDs if that provider allows it. Up to 48 selected targets are sent. Fish countdowns cover the eight local forecasts for the next week.
+- Farms can contribute current duty, token counts and target information after both local approvals. Session history sharing includes the latest 12 timed activities and dates. Best times and milestones have separate controls. The local list retains 80 timers.
+- Both friends must allow Hub suggestions and live Hub availability to offer an activity to Hub. Scheduler receives only accepted activity reminders with both Scheduler grants. An expired or disconnected planner supplies no recommendations. Hub privacy mode masks the view and pauses sharing. No screenshot or report is sent.
+- Test both directions, denial, reconnect, withdrawing a category, cadence within a duty and optional companion unloading on separate clients. Automated checks cover serialization, filters, consent, estimates, loopback and rendering.
+
+
 Connect with friends, compare progress and plan activities together. Live sharing is optional and works independently of Hub. Each friendship starts with all gameplay fields off. You can also exchange encrypted snapshots without connecting to a relay.
 
 ## Install and open

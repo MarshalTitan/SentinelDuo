@@ -84,6 +84,7 @@ internal sealed partial class Feature : IDisposable
         if (pi != null)
         {
             ConnectAtlas(pi);
+            ConnectPlan(pi);
             signalSubscription = SentinelSignals.Listen(pi, OnSignal);
         }
     }
@@ -91,6 +92,7 @@ internal sealed partial class Feature : IDisposable
     public void Dispose()
     {
         signalSubscription?.Dispose();
+        DisconnectPlan();
         DisconnectAtlas();
         if (client != null)
         {
@@ -111,6 +113,7 @@ internal sealed partial class Feature : IDisposable
 
     private void Reset()
     {
+        plannerOpen=false; farm=null;
         CloseFriends();
         timing.Reset();
         Interlocked.Exchange(ref completedWork, 0);
@@ -144,6 +147,8 @@ internal sealed partial class Feature : IDisposable
 
     public bool Command(string args)
     {
+        plannerOpen = args.Trim().Equals("planner",StringComparison.OrdinalIgnoreCase);
+        if (plannerOpen) { Navigate(0); return false; }
         if (string.Equals(args.Trim(), "add", StringComparison.OrdinalIgnoreCase))
         {
             AddFriend();
@@ -169,6 +174,7 @@ internal sealed partial class Feature : IDisposable
 
     public string Summary()
     {
+        if (masked) return "Duo summary is private";
         if (Selected is not { } friend)
             return Now <= Interlocked.Read(ref summaryExpires) ? summary : "Open Duo for a fresh comparison";
         if (framework?.IsInFrameworkUpdateThread != true || !connected || suspended || loading ||

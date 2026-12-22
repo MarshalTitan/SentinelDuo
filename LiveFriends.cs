@@ -34,6 +34,10 @@ internal sealed partial class Feature
         rosterStart = Math.Max(0, Profile.Friends.FindIndex(f => f.Id == Profile.SelectedFriend)) / RosterSize * RosterSize;
         foreach (var f in Profile.Friends)
         {
+            f.Planner ??= new();
+            f.Planner.Grants ??= [];
+            f.Planner.Sessions ??= [];
+            f.Planner.Sessions.RemoveAll(r=>r==null || !TogetherRules.CheckRun(r,Now));
             RestoreBinding(f);
             if (f.LastEncrypted.Length > 0 && f.LastSync > 0 && f.LastSync <= Now + 60)
                 f.Restoring = PeerChannel.Restore(localKey, f.Id, f.LastEncrypted, f.LastSync);
@@ -142,6 +146,13 @@ internal sealed partial class Feature
                 foreach (var f in Profile.Friends)
                     if (f.Mode != Availability.Offline) Resume(f);
             }
+            if (ipc!=null && SentinelCore.UI.PlanningPort.Private(ipc))
+            {
+                masked=true;
+                foreach(var f in Profile.Friends) f.Channel?.Withdraw();
+                return;
+            }
+            masked=false;
             CompleteInvite();
             PollFriends(clock);
         }
@@ -162,8 +173,9 @@ internal sealed partial class Feature
             if (Collected > 0 && Now - Collected > 180 && ShareCollections)
                 shared = SharedData.Collections(shared, []);
             ReadExtras();
+            ReadFarm();
             foreach (var f in Profile.Friends)
-                f.Channel?.Send(shared.For(f, Collected, Now, ReadGoal(f)));
+                f.Channel?.Send(shared.For(f, Collected, Now, ReadGoal(f), farm, roadmap));
         }
         PollReceipts();
     }
@@ -247,6 +259,7 @@ internal sealed partial class Feature
         f.Comparison = packet.View;
         f.Online = online;
         f.LiveRevision = online ? packet.Revision : 0;
+        CheckTogether(f);
         if (!restored)
         {
             f.LastSync = packet.View.At;
@@ -306,6 +319,8 @@ internal sealed partial class Feature
         if (!Profile.Friends.Contains(f)) return;
         f.RequestSent = 0;
         f.BeforeLoad = null;
+        if (!f.Sending) f.Planner.Reset();
+        CheckTogether(f);
         if (f.Mode == Availability.Offline)
         {
             if (!Detach(f)) return;

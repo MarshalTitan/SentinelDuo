@@ -27,6 +27,7 @@ public sealed class Friend
     public HashSet<LiveField> Live { get; set; } = [];
     public HashSet<FriendAlert> Notify { get; set; } = [];
     public uint AchievementId { get; set; }
+    public TeamSettings Planner { get; set; } = new();
     public string PartyBinding { get; set; } = "";
 
     internal uint? PendingAchievement;
@@ -54,6 +55,8 @@ public sealed class Friend
 
     internal void Close(bool revoke)
     {
+        Planner.Reset();
+        if (revoke) Planner=new();
         Channel?.Close(revoke);
         Channel = null;
         Restoring = null;
@@ -123,7 +126,7 @@ internal sealed record SharedData(Availability Mode, Readings? State = null,
     uint? Gil = null, uint? Mgp = null, GoalCounts? Goals = null, ResetCounts? Resets = null,
     int[]? Wishes = null, Plan[]? Plans = null, int[]? Mounts = null, int[]? Minions = null,
     int[]? Achievements = null, int[]? Fashion = null, int[]? Spells = null, int[]? Fishing = null,
-    int[]? BigFish = null, int[]? Relics = null, int[]? Sightseeing = null, long? AtlasAt = null, LiveActivity? Live = null)
+    int[]? BigFish = null, int[]? Relics = null, int[]? Sightseeing = null, long? AtlasAt = null, LiveActivity? Live = null, TeamPacket? Team = null)
 {
     internal static readonly SharedData Paused = new(Availability.Unavailable);
     private static readonly JsonSerializerOptions Options = new()
@@ -134,7 +137,7 @@ internal sealed record SharedData(Availability Mode, Readings? State = null,
         AllowDuplicateProperties = false
     };
 
-    internal SharedData For(Friend friend, long collected = 0, long now = 0, ProgressUpdate? goal = null)
+    internal SharedData For(Friend friend, long collected = 0, long now = 0, ProgressUpdate? goal = null, FarmFact? farm = null, int[]? roadmap = null)
     {
         if (!friend.Sending) return Paused;
         var filtered = Live?.For(friend, now, goal);
@@ -154,12 +157,12 @@ internal sealed record SharedData(Availability Mode, Readings? State = null,
             friend.Groups.Contains(Group.BigFish) ? BigFish : null,
             friend.Groups.Contains(Group.Relics) ? Relics : null,
             friend.Groups.Contains(Group.Sightseeing) ? Sightseeing : null,
-            friend.Atlas && collected > 0 && friend.Groups.Any(AtlasLink.Supports) ? collected : null, filtered);
+            friend.Atlas && collected > 0 && friend.Groups.Any(AtlasLink.Supports) ? collected : null, filtered, friend.Planner.Share(friend,now,roadmap!=null && friend.Planner.Grants.Contains(TeamGrant.Roadmap) ? roadmap.Concat(Wishes??[]).ToArray() : Wishes,farm));
     }
 
     internal bool FewerFieldsThan(SharedData old)
     {
-        if (Mode == Availability.Unavailable && old.Mode != Mode || old.Live != null && Live == null ||
+        if (old.Team!=null && Team==null || Mode == Availability.Unavailable && old.Mode != Mode || old.Live != null && Live == null ||
             Live?.Reduced(old.Live) == true) return true;
         bool Dropped(object? before, object? after) => before != null && after == null;
         if (Dropped(old.AtlasAt, AtlasAt) || Dropped(old.Gil, Gil) || Dropped(old.Mgp, Mgp) || Dropped(old.Goals, Goals) || Dropped(old.Resets, Resets) ||
@@ -193,7 +196,7 @@ internal sealed record SharedData(Availability Mode, Readings? State = null,
     internal Snapshot? View(Guid id, long now)
     {
         if (Mode == Availability.Unavailable) return Equals(Paused) ? new(id, now, new(), [], null, null) : null;
-        if (Live?.Valid(now) == false || Live?.Loading == true && this != new SharedData(Mode, Live: Live)) return null;
+        if (Team?.Valid(now)==false || Live?.Valid(now) == false || Live?.Loading == true && this != new SharedData(Mode, Live: Live)) return null;
         if (Mode is not Availability.Available and not Availability.Busy || Gil > 999_999_999 || Mgp > 9_999_999 ||
             Goals is { Valid: false } || Resets is { Valid: false } ||
             Mode == Availability.Busy && State?.Presence != null) return null;

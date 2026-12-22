@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.3.0.1</Version>
+    <Version>0.4.0.0</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Duo</Name>
     <Punchline>Compare progress with friends through live sharing or snapshots.</Punchline>
-    <Description>Share selected activity in PvP and duties with private friends. Manage optional live readings, alerts and party invitations under Friends. Manual snapshots work offline. Open /sduo.</Description>
+    <Description>Plan shared sessions, compare objectives, exchange invitations and log timed activities in /sduo planner. Update both partners before enabling optional planner fields.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelDuo</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelDuo/main/assets/icon.png</IconUrl>
     <Tags>sentinel;utility;duo</Tags>
@@ -19,7 +19,7 @@
     <InternalsVisibleTo Include="Tests" />
     <None Include="assets/icon.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="LICENSE-FishTracker.txt" CopyToOutputDirectory="PreserveNewest" />
-    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.8.1.1]" />
-    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.8.1.1]" />
+    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.9.0]" />
+    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.9.0]" />
   </ItemGroup>
 </Project>

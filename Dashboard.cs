@@ -12,6 +12,12 @@ internal sealed partial class Feature
 
     public void Draw(int page, Canvas c)
     {
+        if (ipc!=null && PlanningPort.Private(ipc))
+        {
+            c.Text("Privacy mode · Sharing paused",4,40,24,c.Width-8);
+            c.At(0,0,c.Width,90).Finish();
+            return;
+        }
         if (!Update())
         {
             var card = c.At(0, 10, c.Width, 176);
@@ -22,6 +28,7 @@ internal sealed partial class Feature
             return;
         }
 
+        if (page != 0) plannerOpen=false;
         if (page != 4) { incoming = outgoing = null; disconnecting = false; }
         if (page != 5)
         {
@@ -48,6 +55,7 @@ internal sealed partial class Feature
 
     private void Dashboard(Canvas c)
     {
+        if (plannerOpen) { TogetherPage(c); return; }
         var peer = Peer;
         var wide = c.Width >= 820;
         Title(c, "Together", 366);
@@ -57,12 +65,17 @@ internal sealed partial class Feature
         if (Profile.Friends.Count > 0) top = Roster(c, top);
         peer = Peer;
         var friend = Selected;
+        if (friend != null)
+        {
+            if (c.Button("cooperate","Together Planner",0,top,c.Width,44,Icon.Layers,Mint)) plannerOpen=true;
+            top+=60;
+        }
         var waiting = friend != null && peer == null;
         var offline = friend != null && !friend.Fresh(Now);
         var hero = c.At(0, top, c.Width, 160);
         hero.Fill(0, 0, hero.Width, hero.Height, Panel, 13, 1, true);
-        hero.Fade(SentinelCore.UI.Appearance.Resolve(settings.Theme) == 1 ? 0x1b3866u : 0x14533eu, hero.Width * .87f, hero.Height, .92f, false);
-        hero.Edge(0, 0, hero.Width, hero.Height, SentinelCore.UI.Appearance.Resolve(settings.Theme) == 1 ? Rule : 0x476b60u, 13);
+        hero.Fade(Mint, hero.Width * .87f, hero.Height, .15f, false);
+        hero.Edge(0, 0, hero.Width, hero.Height, Rule, 13);
         hero.Icon(Icon.Target, 42, 35, 30, Mint);
         hero.Text(offline ? "Last-known activity suggestions" : "Suggested activity", 73, 35, 21, hero.Width - 90, Mint, true);
         var pick = board.Picks.FirstOrDefault();

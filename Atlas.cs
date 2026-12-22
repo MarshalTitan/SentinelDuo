@@ -28,7 +28,7 @@ internal sealed partial class Feature
 
     private string SharedMissing()
     {
-        if (atlas == null || framework?.IsInFrameworkUpdateThread != true || suspended || !connected ||
+        if (!Safe || atlas == null || framework?.IsInFrameworkUpdateThread != true || suspended || !connected ||
             character == 0 || player?.ContentId != character || game?.Available != true ||
             Selected is not { Channel: { } channel } friend || !channel.IsCurrent(friend.LiveRevision)) return "";
 
