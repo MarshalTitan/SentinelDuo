@@ -25,7 +25,7 @@ internal static class SurfaceTests
             using var mine = Exchange.New();
             using var theirs = Exchange.New();
             foreach (var (width, height, scale) in new[] { (1920, 1080, 1f), (2560, 1440, 1.25f), (3840, 2160, 2f) })
-            foreach (var theme in new[] { 0, 1, 2, 3, 4, 5 })
+            foreach (var theme in new[] { 0, 1, 2, 3, 4, 5, ThemeSpec.LiquidCrystalIndex })
             foreach (var size in new[] { .85f, 1f, 1.35f })
             {
                 io.DisplaySize = new Vector2(width, height);
@@ -34,7 +34,8 @@ internal static class SurfaceTests
                 options.Width = size == 1f ? 1506 : 720;
                 options.Height = size == 1f ? 974 : 520;
                 options.Design.TextScale = size;
-                options.Theme = theme;
+                options.Theme = theme == ThemeSpec.LiquidCrystalIndex ? Obsidian.Theme : theme;
+                using Appearance.PreviewScope? prism = theme == ThemeSpec.LiquidCrystalIndex ? Appearance.Preview(ThemeSpec.LiquidCrystal) : null;
                 if (size >= 1f) feature.ReadPartnerKey(mine.KeyText());
                 if (size > 1f) feature.ReadPartnerKey(theirs.KeyText());
                 panel.Open = true;
